@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>RTC & Expiry Manager</title>
+  <title>RTC & Expiry Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -11,7 +11,7 @@
   <style>
     body {
       font-family: 'Prompt', 'Inter', sans-serif;
-      background-color: #f8fafc;
+      background-color: #f1f5f9;
       -webkit-tap-highlight-color: transparent;
     }
     .font-num {
@@ -19,7 +19,7 @@
       font-variant-numeric: tabular-nums;
     }
     .tab-pane {
-      animation: fadeSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: fadeSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
     @keyframes fadeSlideIn {
       from { opacity: 0; transform: translateY(8px); }
@@ -60,40 +60,47 @@
     }
   </style>
 </head>
-<body class="text-slate-800 pb-24 md:pb-12 antialiased">
+<body class="text-slate-800 pb-24 md:pb-10 antialiased">
 
-  <!-- Top Header -->
-  <header class="bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 no-print">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
-          <i data-lucide="tag" class="w-5 h-5"></i>
+  <!-- Top Dashboard Header -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 no-print">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex justify-between items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-200/70 shrink-0">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
         </div>
-        <div>
-          <h1 class="text-base md:text-lg font-bold text-slate-900 leading-tight">RTC & Expiry</h1>
-          <p class="text-[11px] text-slate-500 font-medium hidden sm:block">ระบบจัดการสินค้าหมดอายุและป้ายลดราคา</p>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base md:text-lg font-bold text-slate-900 truncate">RTC Dashboard</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">Expiry Control</span>
+          </div>
+          <p id="headerDateSub" class="text-[11px] text-slate-500 font-medium truncate">กำลังโหลดวันที่...</p>
         </div>
       </div>
 
-      <!-- Desktop Navigation Tabs -->
-      <nav class="hidden md:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/60">
-        <button onclick="switchTab('scan')" data-tab="scan" class="desktop-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-white text-indigo-600 shadow-sm">
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/70">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="desktop-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-white text-indigo-600 shadow-xs">
+          <i data-lucide="gauge" class="w-4 h-4"></i>
+          แดชบอร์ด
+        </button>
+        <button onclick="switchTab('scan')" data-tab="scan" class="desktop-tab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
           <i data-lucide="scan-barcode" class="w-4 h-4"></i>
           บันทึกหมดอายุ
         </button>
-        <button onclick="switchTab('report')" data-tab="report" class="desktop-tab px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
+        <button onclick="switchTab('report')" data-tab="report" class="desktop-tab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
           <i data-lucide="clipboard-list" class="w-4 h-4"></i>
           รายงาน RTC
           <span class="badge-count hidden ml-0.5 bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none font-num">0</span>
         </button>
-        <button onclick="switchTab('stock')" data-tab="stock" class="desktop-tab px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
-          <i data-lucide="package" class="w-4 h-4"></i>
-          สต็อกสินค้า
+        <button onclick="switchTab('stock')" data-tab="stock" class="desktop-tab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
+          <i data-lucide="package-plus" class="w-4 h-4"></i>
+          เพิ่มสินค้า
         </button>
       </nav>
 
       <!-- Sync Status & Refresh -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <button onclick="flushQueue()" id="syncStatus" class="flex items-center gap-1.5 text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2.5 py-1 rounded-full transition-colors cursor-pointer" title="คลิกเพื่อลองส่งคิวที่ค้างอยู่">
           <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
           <span id="syncText">พร้อมใช้งาน</span>
@@ -106,10 +113,10 @@
   </header>
 
   <!-- Main Content -->
-  <main class="max-w-5xl mx-auto px-4 pt-5">
+  <main class="max-w-6xl mx-auto px-4 pt-5">
 
     <!-- Camera Modal -->
-    <div id="cameraModal" class="fixed inset-0 bg-slate-900/85 backdrop-blur-sm z-50 hidden flex flex-col items-center justify-center p-4 no-print">
+    <div id="cameraModal" onclick="handleBackdropClick(event, 'cameraModal', stopScanner)" class="fixed inset-0 bg-slate-900/85 backdrop-blur-sm z-50 hidden flex flex-col items-center justify-center p-4 no-print">
       <div class="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-white/10">
         <div class="px-5 py-4 bg-slate-900 text-white flex justify-between items-center">
           <div class="flex items-center gap-2.5">
@@ -129,13 +136,13 @@
           </div>
         </div>
         <div class="p-4 text-center text-xs text-slate-500 bg-slate-50">
-          เล็งบาร์โค้ดให้อยู่ภายในกรอบ ระบบจะอ่านค่าอัตโนมัติ
+          เล็งบาร์โค้ดให้อยู่ภายในกรอบ ระบบจะอ่านค่าอัตโนมัติ (หรือกด Esc เพื่อปิด)
         </div>
       </div>
     </div>
 
     <!-- Custom Confirm Modal -->
-    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
+    <div id="confirmModal" onclick="handleBackdropClick(event, 'confirmModal', closeConfirmModal)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
       <div class="bg-white rounded-2xl w-full max-w-xs p-5 shadow-xl border border-slate-100 text-center space-y-4">
         <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
           <i data-lucide="trash-2" class="w-6 h-6"></i>
@@ -151,9 +158,162 @@
       </div>
     </div>
 
+    <!-- TAB 0: DASHBOARD OVERVIEW -->
+    <section id="view-dashboard" class="tab-pane space-y-5">
+      <!-- Top Hero Action Banner -->
+      <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 md:p-6 rounded-3xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-300 bg-white/10 px-2.5 py-1 rounded-full mb-2">
+            <i data-lucide="activity" class="w-3.5 h-3.5"></i> Real-time Expiry Overview
+          </span>
+          <h2 class="text-xl md:text-2xl font-bold">ภาพรวมสินค้าใกล้หมดอายุและป้าย RTC</h2>
+          <p class="text-xs md:text-sm text-slate-300 mt-1">ติดตามสถานะสินค้าที่ต้องติดป้ายลดราคา 30% / 50% และสินค้าหมดอายุที่ต้องคัดออก</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5 shrink-0">
+          <button onclick="switchTab('scan')" class="bg-indigo-500 hover:bg-indigo-400 text-white font-semibold px-4 py-2.5 rounded-2xl text-sm flex items-center gap-2 shadow-md shadow-indigo-950/40 transition active:scale-95">
+            <i data-lucide="scan-barcode" class="w-4 h-4"></i> บันทึกวันหมดอายุ
+          </button>
+          <button onclick="switchTab('report')" class="bg-white/10 hover:bg-white/15 text-white font-semibold px-4 py-2.5 rounded-2xl text-sm flex items-center gap-2 border border-white/15 transition active:scale-95">
+            <i data-lucide="printer" class="w-4 h-4"></i> ดูรายงาน / พิมพ์
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 KPI Status Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <button type="button" onclick="openReportWithFilter('RTC50')" class="text-left bg-white hover:border-rose-300 p-4 md:p-5 rounded-3xl border border-slate-200/80 shadow-2xs transition group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-9 h-9 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-105 transition">
+              <i data-lucide="flame" class="w-5 h-5"></i>
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">≤ 15 วัน</span>
+          </div>
+          <p class="text-xs font-medium text-slate-500">ติดป้าย RTC 50%</p>
+          <div class="flex items-baseline justify-between mt-1">
+            <p id="dash-c50" class="text-2xl md:text-3xl font-bold text-rose-600 font-num">0</p>
+            <span class="text-[11px] text-slate-400 font-num"><span id="dash-q50">0</span> ชิ้น</span>
+          </div>
+        </button>
+
+        <button type="button" onclick="openReportWithFilter('RTC30')" class="text-left bg-white hover:border-amber-300 p-4 md:p-5 rounded-3xl border border-slate-200/80 shadow-2xs transition group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-9 h-9 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition">
+              <i data-lucide="percent" class="w-5 h-5"></i>
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">16–30 วัน</span>
+          </div>
+          <p class="text-xs font-medium text-slate-500">ติดป้าย RTC 30%</p>
+          <div class="flex items-baseline justify-between mt-1">
+            <p id="dash-c30" class="text-2xl md:text-3xl font-bold text-amber-600 font-num">0</p>
+            <span class="text-[11px] text-slate-400 font-num"><span id="dash-q30">0</span> ชิ้น</span>
+          </div>
+        </button>
+
+        <button type="button" onclick="openReportWithFilter('EXPIRED')" class="text-left bg-white hover:border-slate-400 p-4 md:p-5 rounded-3xl border border-slate-200/80 shadow-2xs transition group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-9 h-9 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center group-hover:scale-105 transition">
+              <i data-lucide="ban" class="w-5 h-5"></i>
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">เลยกำหนด</span>
+          </div>
+          <p class="text-xs font-medium text-slate-500">หมดอายุแล้ว</p>
+          <div class="flex items-baseline justify-between mt-1">
+            <p id="dash-cexp" class="text-2xl md:text-3xl font-bold text-slate-900 font-num">0</p>
+            <span class="text-[11px] text-slate-400 font-num"><span id="dash-qexp">0</span> ชิ้น</span>
+          </div>
+        </button>
+
+        <button type="button" onclick="openReportWithFilter('NORMAL')" class="text-left bg-white hover:border-emerald-300 p-4 md:p-5 rounded-3xl border border-slate-200/80 shadow-2xs transition group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">&gt; 30 วัน</span>
+          </div>
+          <p class="text-xs font-medium text-slate-500">สถานะปกติ</p>
+          <div class="flex items-baseline justify-between mt-1">
+            <p id="dash-cnorm" class="text-2xl md:text-3xl font-bold text-emerald-600 font-num">0</p>
+            <span class="text-[11px] text-slate-400 font-num"><span id="dash-qnorm">0</span> ชิ้น</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Value Summary & Breakdown Bar -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 bg-white p-5 md:p-6 rounded-3xl border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="coins" class="w-4 h-4 text-indigo-500"></i>
+              สรุปมูลค่ารายการที่บันทึก
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">คำนวณจากจำนวนชิ้น × ราคาสินค้า</p>
+          </div>
+
+          <div class="space-y-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-600">มูลค่าราคาปกติรวม</span>
+              <span id="dash-val-normal" class="text-base font-bold text-slate-900 font-num">0.00 ฿</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between">
+              <span class="text-xs font-medium text-indigo-800">มูลค่าหลังคำนวณราคา RTC</span>
+              <span id="dash-val-rtc" class="text-base font-bold text-indigo-700 font-num">0.00 ฿</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-100 flex items-center justify-between">
+              <span class="text-xs font-medium text-rose-800">มูลค่าสินค้าหมดอายุ (ตัดทิ้ง)</span>
+              <span id="dash-val-expired" class="text-base font-bold text-rose-700 font-num">0.00 ฿</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>สินค้าในฐานข้อมูลทั้งหมด</span>
+            <span id="dash-prod-count" class="font-bold text-slate-800 font-num">0 รายการ</span>
+          </div>
+        </div>
+
+        <!-- Status Proportion & Urgent Queue -->
+        <div class="lg:col-span-7 bg-white p-5 md:p-6 rounded-3xl border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-500"></i>
+                สัดส่วนสถานะรายการทั้งหมด (<span id="dash-total-logs" class="font-num">0</span> รายการ)
+              </h3>
+            </div>
+
+            <!-- Segmented Bar -->
+            <div class="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden flex gap-0.5 p-0.5">
+              <div id="bar-expired" class="h-full bg-slate-800 rounded-l-full transition-all duration-300" style="width:0%"></div>
+              <div id="bar-rtc50" class="h-full bg-rose-600 transition-all duration-300" style="width:0%"></div>
+              <div id="bar-rtc30" class="h-full bg-amber-400 transition-all duration-300" style="width:0%"></div>
+              <div id="bar-normal" class="h-full bg-emerald-500 rounded-r-full transition-all duration-300" style="width:0%"></div>
+            </div>
+
+            <div class="flex flex-wrap gap-x-4 gap-y-1.5 mt-2.5 text-[11px] text-slate-600">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-800"></span>หมดอายุ <strong id="pct-exp" class="font-num">0%</strong></span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>RTC 50% <strong id="pct-50" class="font-num">0%</strong></span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>RTC 30% <strong id="pct-30" class="font-num">0%</strong></span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>ปกติ <strong id="pct-norm" class="font-num">0%</strong></span>
+            </div>
+          </div>
+
+          <!-- Top Urgent Items -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-rose-500"></i>
+                รายการเร่งด่วนที่ใกล้หมดอายุที่สุด
+              </h4>
+              <button onclick="switchTab('report')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">ดูรายงานทั้งหมด →</button>
+            </div>
+            <div id="dashUrgentList" class="divide-y divide-slate-100 border border-slate-100 rounded-2xl px-3.5 bg-slate-50/40"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 1: บันทึกสินค้าหมดอายุ -->
-    <section id="view-scan" class="tab-pane space-y-5">
-      <div class="bg-white p-5 md:p-6 rounded-3xl shadow-sm border border-slate-200/70">
+    <section id="view-scan" class="tab-pane hidden space-y-5">
+      <div class="bg-white p-5 md:p-6 rounded-3xl shadow-2xs border border-slate-200/80">
         <div class="mb-5">
           <h2 class="text-lg font-bold text-slate-900">บันทึกสินค้าใกล้หมดอายุ</h2>
           <p class="text-xs text-slate-500 mt-0.5">ยิงบาร์โค้ดเพื่อดึงข้อมูลและคำนวณป้าย RTC อัตโนมัติ</p>
@@ -165,24 +325,23 @@
             <div class="flex gap-2">
               <div class="relative flex-1">
                 <i data-lucide="barcode" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input type="text" id="scanBarcode" required autofocus placeholder="ยิงบาร์โค้ดหรือพิมพ์..."
+                <input type="text" id="scanBarcode" required placeholder="ยิงบาร์โค้ดหรือพิมพ์..."
                   oninput="lookupProduct(this.value)"
                   onkeydown="handleBarcodeEnter(event)"
                   class="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-11 pr-4 py-3 text-base font-num font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none transition">
               </div>
               <button type="button" onclick="startScanner('scanBarcode')"
-                class="bg-slate-900 hover:bg-slate-800 text-white px-4 md:px-5 rounded-2xl flex items-center justify-center gap-2 font-medium text-sm transition active:scale-95 shadow-sm">
+                class="bg-slate-900 hover:bg-slate-800 text-white px-4 md:px-5 rounded-2xl flex items-center justify-center gap-2 font-medium text-sm transition active:scale-95 shadow-xs">
                 <i data-lucide="camera" class="w-4 h-4"></i>
                 <span class="hidden sm:inline">สแกน</span>
               </button>
             </div>
           </div>
 
-          <!-- Product Preview Card -->
           <div id="productPreview" class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 hidden transition-all">
             <div class="flex justify-between items-center gap-3">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-white text-indigo-600 flex items-center justify-center shrink-0 shadow-xs">
+                <div class="w-10 h-10 rounded-xl bg-white text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs">
                   <i data-lucide="check-circle-2" class="w-5 h-5"></i>
                 </div>
                 <div class="min-w-0">
@@ -192,7 +351,7 @@
               </div>
               <div class="text-right shrink-0">
                 <p class="text-[11px] text-slate-500">ราคาปกติ</p>
-                <p id="previewPrice" class="text-lg font-bold text-indigo-700 font-num">0 ฿</p>
+                <p id="previewPrice" class="text-lg font-bold text-indigo-700 font-num">0.00 ฿</p>
               </div>
             </div>
           </div>
@@ -200,12 +359,11 @@
           <div id="productNotFound" class="p-3.5 rounded-2xl bg-amber-50 text-amber-800 text-xs border border-amber-200/80 hidden flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
-              <span>ไม่พบบาร์โค้ดนี้ในสต็อก กรุณาเพิ่มข้อมูลก่อนบันทึก</span>
+              <span>ไม่พบบาร์โค้ดนี้ในฐานข้อมูล กรุณาเพิ่มก่อนบันทึก</span>
             </div>
             <button type="button" onclick="goToAddStock()" class="shrink-0 font-bold text-amber-900 underline underline-offset-2">เพิ่มเลย</button>
           </div>
 
-          <!-- Expiry & Quantity -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">วันหมดอายุ (Expiry Date)</label>
@@ -230,7 +388,7 @@
           <div id="rtcAlertPreview" class="hidden p-3.5 rounded-2xl font-semibold text-center text-sm transition-all flex items-center justify-center gap-2"></div>
 
           <button type="submit" id="btnSaveLog"
-            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3.5 rounded-2xl shadow-md shadow-indigo-200/80 transition active:scale-[0.99] flex items-center justify-center gap-2">
+            class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-2xl shadow-md shadow-indigo-200/80 transition active:scale-[0.99] flex items-center justify-center gap-2">
             <i data-lucide="save" class="w-4 h-4"></i>
             บันทึกข้อมูลสินค้า
           </button>
@@ -238,7 +396,7 @@
       </div>
 
       <!-- Recent Logs -->
-      <div class="bg-white p-5 md:p-6 rounded-3xl shadow-sm border border-slate-200/70">
+      <div class="bg-white p-5 md:p-6 rounded-3xl shadow-2xs border border-slate-200/80">
         <div class="flex items-center justify-between mb-4">
           <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
             <i data-lucide="history" class="w-4 h-4 text-slate-400"></i>
@@ -254,7 +412,7 @@
 
     <!-- TAB 2: รายงานติดป้าย RTC -->
     <section id="view-report" class="tab-pane hidden space-y-5">
-      <div class="bg-white p-5 md:p-6 rounded-3xl shadow-sm border border-slate-200/70 print-area">
+      <div class="bg-white p-5 md:p-6 rounded-3xl shadow-2xs border border-slate-200/80 print-area">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-lg md:text-xl font-bold text-slate-900">รายงานแจ้งเตือนติดป้ายลดราคา (RTC)</h2>
@@ -270,7 +428,7 @@
               <option value="NORMAL">ปกติ (&gt; 30 วัน)</option>
             </select>
             <button onclick="window.print()"
-              class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-sm shadow-emerald-200 transition active:scale-95">
+              class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-semibold flex items-center gap-1.5 shadow-xs shadow-emerald-200 transition active:scale-95">
               <i data-lucide="printer" class="w-4 h-4"></i>
               พิมพ์รายงาน
             </button>
@@ -278,7 +436,7 @@
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 no-print">
-          <button type="button" onclick="quickFilter('RTC50')" class="stat-card text-left bg-rose-50/70 hover:bg-rose-50 border border-rose-200/80 p-4 rounded-2xl transition active:scale-[0.98]">
+          <button type="button" onclick="quickFilter('RTC50')" class="text-left bg-rose-50/70 hover:bg-rose-50 border border-rose-200/80 p-4 rounded-2xl transition active:scale-[0.98]">
             <div class="flex items-center justify-between mb-1">
               <span class="text-[11px] text-rose-700 font-semibold">RTC 50% (≤15 วัน)</span>
               <span class="w-2 h-2 rounded-full bg-rose-500"></span>
@@ -286,7 +444,7 @@
             <p id="stat-rtc50" class="text-2xl font-bold text-rose-700 font-num">0</p>
           </button>
 
-          <button type="button" onclick="quickFilter('RTC30')" class="stat-card text-left bg-amber-50/70 hover:bg-amber-50 border border-amber-200/80 p-4 rounded-2xl transition active:scale-[0.98]">
+          <button type="button" onclick="quickFilter('RTC30')" class="text-left bg-amber-50/70 hover:bg-amber-50 border border-amber-200/80 p-4 rounded-2xl transition active:scale-[0.98]">
             <div class="flex items-center justify-between mb-1">
               <span class="text-[11px] text-amber-800 font-semibold">RTC 30% (16-30 วัน)</span>
               <span class="w-2 h-2 rounded-full bg-amber-500"></span>
@@ -294,7 +452,7 @@
             <p id="stat-rtc30" class="text-2xl font-bold text-amber-700 font-num">0</p>
           </button>
 
-          <button type="button" onclick="quickFilter('EXPIRED')" class="stat-card text-left bg-slate-100/80 hover:bg-slate-100 border border-slate-300/80 p-4 rounded-2xl transition active:scale-[0.98]">
+          <button type="button" onclick="quickFilter('EXPIRED')" class="text-left bg-slate-100/80 hover:bg-slate-100 border border-slate-300/80 p-4 rounded-2xl transition active:scale-[0.98]">
             <div class="flex items-center justify-between mb-1">
               <span class="text-[11px] text-slate-700 font-semibold">หมดอายุ (ตัดทิ้ง)</span>
               <span class="w-2 h-2 rounded-full bg-slate-800"></span>
@@ -302,7 +460,7 @@
             <p id="stat-expired" class="text-2xl font-bold text-slate-900 font-num">0</p>
           </button>
 
-          <button type="button" onclick="quickFilter('NORMAL')" class="stat-card text-left bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200/80 p-4 rounded-2xl transition active:scale-[0.98]">
+          <button type="button" onclick="quickFilter('NORMAL')" class="text-left bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200/80 p-4 rounded-2xl transition active:scale-[0.98]">
             <div class="flex items-center justify-between mb-1">
               <span class="text-[11px] text-emerald-700 font-semibold">ปกติ (&gt;30 วัน)</span>
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -332,76 +490,60 @@
       </div>
     </section>
 
-    <!-- TAB 3: สต็อกสินค้า -->
+    <!-- TAB 3: เพิ่ม / แก้ไขฐานข้อมูลสินค้า (ไม่แสดงตารางรายการสต็อก) -->
     <section id="view-stock" class="tab-pane hidden space-y-5">
-      <div class="bg-white p-5 md:p-6 rounded-3xl shadow-sm border border-slate-200/70">
-        <div class="mb-4">
-          <h2 class="text-lg font-bold text-slate-900">เพิ่ม / แก้ไขข้อมูลสินค้า</h2>
-          <p class="text-xs text-slate-500 mt-0.5">หากกรอกบาร์โค้ดที่มีอยู่แล้ว ระบบจะอัปเดตชื่อและราคาให้อัตโนมัติ</p>
+      <div class="bg-white p-5 md:p-6 rounded-3xl shadow-2xs border border-slate-200/80">
+        <div class="mb-5">
+          <h2 class="text-lg font-bold text-slate-900">เพิ่ม / แก้ไขข้อมูลสินค้าในฐานข้อมูล</h2>
+          <p class="text-xs text-slate-500 mt-0.5">บันทึกเข้า Google Sheets โดยตรง หากกรอกบาร์โค้ดที่มีอยู่แล้วระบบจะอัปเดตชื่อและราคาให้อัตโนมัติ</p>
         </div>
 
-        <form id="stockForm" onsubmit="saveProduct(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div class="md:col-span-4 flex gap-2">
-            <input type="text" id="stockBarcode" required placeholder="บาร์โค้ด"
-              class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-num font-medium focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none">
-            <button type="button" onclick="startScanner('stockBarcode')"
-              class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 rounded-xl flex items-center justify-center transition active:scale-95">
-              <i data-lucide="camera" class="w-4 h-4"></i>
-            </button>
+        <form id="stockForm" onsubmit="saveProduct(event)" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-5 flex gap-2">
+              <input type="text" id="stockBarcode" required placeholder="บาร์โค้ดสินค้า"
+                oninput="prefillExistingProduct(this.value)"
+                class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-num font-medium focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none">
+              <button type="button" onclick="startScanner('stockBarcode')"
+                class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 rounded-xl flex items-center justify-center transition active:scale-95" title="สแกนบาร์โค้ด">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="md:col-span-5">
+              <input type="text" id="stockName" required placeholder="ชื่อสินค้า"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div class="md:col-span-2">
+              <input type="number" id="stockPrice" required step="0.01" min="0" placeholder="ราคา (฿)"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-num focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none">
+            </div>
           </div>
-          <div class="md:col-span-4">
-            <input type="text" id="stockName" required placeholder="ชื่อสินค้า"
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none">
+
+          <div id="stockExistingHint" class="hidden text-xs text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-xl px-3.5 py-2 flex items-center gap-2">
+            <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+            <span>พบบาร์โค้ดนี้ในฐานข้อมูลแล้ว — กดบันทึกเพื่ออัปเดตข้อมูลล่าสุด</span>
           </div>
-          <div class="md:col-span-2">
-            <input type="number" id="stockPrice" required step="0.01" min="0" placeholder="ราคา (฿)"
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-num focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none">
-          </div>
-          <div class="md:col-span-2">
-            <button type="submit"
-              class="w-full h-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl py-2.5 px-4 text-sm flex items-center justify-center gap-1.5 shadow-sm shadow-indigo-200 transition active:scale-95">
-              <i data-lucide="plus" class="w-4 h-4"></i> บันทึก
+
+          <div class="flex justify-end">
+            <button type="submit" id="btnSaveStock"
+              class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold rounded-xl py-2.5 px-6 text-sm flex items-center justify-center gap-2 shadow-xs shadow-indigo-200 transition active:scale-95">
+              <i data-lucide="save" class="w-4 h-4"></i> บันทึกข้อมูลสินค้า
             </button>
           </div>
         </form>
-      </div>
-
-      <div class="bg-white p-5 md:p-6 rounded-3xl shadow-sm border border-slate-200/70">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-            <i data-lucide="boxes" class="w-4 h-4 text-slate-400"></i>
-            รายการสินค้าในสต็อก
-            <span id="stockTotal" class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-xs font-num">0</span>
-          </h3>
-          <div class="relative w-full sm:w-64">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input type="text" id="searchStock" onkeyup="renderStock()" placeholder="ค้นหาชื่อหรือบาร์โค้ด..."
-              class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3.5 py-1.5 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none">
-          </div>
-        </div>
-
-        <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
-                <th class="p-3 font-semibold">บาร์โค้ด</th>
-                <th class="p-3 font-semibold">ชื่อสินค้า</th>
-                <th class="p-3 font-semibold text-right">ราคาขาย (บาท)</th>
-                <th class="p-3 font-semibold text-center">จัดการ</th>
-              </tr>
-            </thead>
-            <tbody id="stockTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
-          </table>
-        </div>
       </div>
     </section>
 
   </main>
 
   <!-- Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/90 z-40 no-print px-2 pb-[env(safe-area-inset-bottom)]">
-    <div class="grid grid-cols-3 h-16 max-w-md mx-auto">
-      <button onclick="switchTab('scan')" data-tab="scan" class="mobile-tab flex flex-col items-center justify-center gap-1 text-indigo-600 font-semibold transition">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/90 z-40 no-print px-1 pb-[env(safe-area-inset-bottom)]">
+    <div class="grid grid-cols-4 h-16 max-w-lg mx-auto">
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mobile-tab flex flex-col items-center justify-center gap-1 text-indigo-600 font-semibold transition">
+        <i data-lucide="gauge" class="w-5 h-5"></i>
+        <span class="text-[10px]">แดชบอร์ด</span>
+      </button>
+      <button onclick="switchTab('scan')" data-tab="scan" class="mobile-tab flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition">
         <i data-lucide="scan-barcode" class="w-5 h-5"></i>
         <span class="text-[10px]">บันทึก</span>
       </button>
@@ -410,11 +552,11 @@
           <i data-lucide="clipboard-list" class="w-5 h-5"></i>
           <span class="badge-count hidden absolute -top-1.5 -right-2.5 bg-rose-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none font-num">0</span>
         </div>
-        <span class="text-[10px]">รายงาน RTC</span>
+        <span class="text-[10px]">รายงาน</span>
       </button>
       <button onclick="switchTab('stock')" data-tab="stock" class="mobile-tab flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition">
-        <i data-lucide="package" class="w-5 h-5"></i>
-        <span class="text-[10px]">สต็อกสินค้า</span>
+        <i data-lucide="package-plus" class="w-5 h-5"></i>
+        <span class="text-[10px]">เพิ่มสินค้า</span>
       </button>
     </div>
   </nav>
@@ -429,12 +571,12 @@
 
   <script>
     // *** วาง URL Web App ของฐานข้อมูลใหม่ที่นี่ ***
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzh4mloEJQ8O4Xif8AatHX77iUTfytGbILIDjbBHQi2C3KUICg2yod7_rF59iDAmuWT/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyAC-VRI2ssPwH9n-nCusMldzaTzSULfO4Y4Eyqo1uHd5LV1Ukhj5FEsk0SiZmf2S8A/exec';
 
     const STORAGE_KEYS = {
-      products: 'rtc_v2_products',
-      logs: 'rtc_v2_logs',
-      queue: 'rtc_v2_queue'
+      products: 'rtc_dash_products',
+      logs: 'rtc_dash_logs',
+      queue: 'rtc_dash_queue'
     };
 
     let products = JSON.parse(localStorage.getItem(STORAGE_KEYS.products)) || [];
@@ -445,14 +587,31 @@
     let isScannerStarting = false;
     let confirmCallback = null;
     let toastTimer = null;
+    let isSubmitting = false;
 
     window.onload = async () => {
       lucide.createIcons();
+      const dateStr = new Date().toLocaleDateString('th-TH', { dateStyle: 'full' });
+      document.getElementById('headerDateSub').innerText = dateStr;
       document.getElementById('reportDateText').innerText = 'ข้อมูล ณ วันที่ ' + new Date().toLocaleDateString('th-TH', { dateStyle: 'long' });
       renderAll();
       updateQueueBadge();
       await syncAll();
     };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('confirmModal').classList.contains('hidden')) {
+          closeConfirmModal();
+        } else if (!document.getElementById('cameraModal').classList.contains('hidden')) {
+          stopScanner();
+        }
+      }
+    });
+
+    function handleBackdropClick(e, modalId, closeFn) {
+      if (e.target.id === modalId) closeFn();
+    }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -461,6 +620,15 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function formatMoney(num) {
+      const val = Number(num);
+      if (!Number.isFinite(val)) return '0.00';
+      return (Math.round(val * 100) / 100).toLocaleString('th-TH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
     }
 
     function parseLocalDate(dateStr) {
@@ -513,28 +681,36 @@
     }
 
     function switchTab(tab) {
-      ['scan', 'report', 'stock'].forEach(t => {
+      ['dashboard', 'scan', 'report', 'stock'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
       });
 
       document.querySelectorAll('.desktop-tab').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.className = active
-          ? 'desktop-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-white text-indigo-600 shadow-sm'
-          : 'desktop-tab px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900';
+          ? 'desktop-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-white text-indigo-600 shadow-2xs'
+          : 'desktop-tab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900';
       });
 
       document.querySelectorAll('.mobile-tab').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.className = active
-          ? 'mobile-tab relative flex flex-col items-center justify-center gap-1 text-indigo-600 font-semibold transition'
-          : 'mobile-tab relative flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition';
+          ? 'mobile-tab flex flex-col items-center justify-center gap-1 text-indigo-600 font-semibold transition'
+          : 'mobile-tab flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition';
       });
 
       if (tab === 'scan') {
         setTimeout(() => document.getElementById('scanBarcode').focus(), 100);
+      } else if (tab === 'stock') {
+        setTimeout(() => document.getElementById('stockBarcode').focus(), 100);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openReportWithFilter(filterType) {
+      document.getElementById('filterRTC').value = filterType;
+      renderReport();
+      switchTab('report');
     }
 
     function handleBarcodeEnter(e) {
@@ -552,8 +728,23 @@
     function goToAddStock() {
       const code = document.getElementById('scanBarcode').value.trim();
       switchTab('stock');
-      document.getElementById('stockBarcode').value = code;
+      const input = document.getElementById('stockBarcode');
+      input.value = code;
+      prefillExistingProduct(code);
       document.getElementById('stockName').focus();
+    }
+
+    function prefillExistingProduct(barcode) {
+      const cleanCode = String(barcode || '').trim();
+      const found = products.find(p => String(p.Barcode) === cleanCode);
+      const hint = document.getElementById('stockExistingHint');
+      if (found) {
+        document.getElementById('stockName').value = found.Name;
+        document.getElementById('stockPrice').value = found.Price;
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+      }
     }
 
     function adjustQty(delta) {
@@ -567,7 +758,6 @@
       renderReport();
     }
 
-    // ส่งคิวที่ค้างอยู่ไป Google Sheets
     async function flushQueue() {
       if (!API_URL || syncQueue.length === 0) return;
       setSyncStatus('กำลังส่งคิว...', 'amber');
@@ -596,7 +786,6 @@
       }
     }
 
-    // ซิงค์คิวค้างก่อน แล้วค่อยดึงข้อมูลล่าสุดจาก Google Sheets
     async function syncAll() {
       if (!API_URL) return;
       const btnIcon = document.querySelector('#btnSync i');
@@ -647,7 +836,7 @@
 
       if (found) {
         document.getElementById('previewName').innerText = found.Name;
-        document.getElementById('previewPrice').innerText = Number(found.Price).toLocaleString() + ' ฿';
+        document.getElementById('previewPrice').innerText = formatMoney(found.Price) + ' ฿';
         preview.classList.remove('hidden');
         notFound.classList.add('hidden');
       } else {
@@ -681,8 +870,21 @@
       lucide.createIcons();
     }
 
+    function lockSubmitBriefly(btnId) {
+      isSubmitting = true;
+      const btn = document.getElementById(btnId);
+      if (btn) btn.disabled = true;
+      setTimeout(() => {
+        isSubmitting = false;
+        if (btn) btn.disabled = false;
+      }, 350);
+    }
+
     function saveProduct(e) {
       e.preventDefault();
+      if (isSubmitting) return;
+      lockSubmitBriefly('btnSaveStock');
+
       const barcode = document.getElementById('stockBarcode').value.trim();
       const name = document.getElementById('stockName').value.trim();
       const price = parseFloat(document.getElementById('stockPrice').value);
@@ -693,45 +895,27 @@
       else products.unshift({ Barcode: barcode, Name: name, Price: price });
 
       saveLocalState();
-      renderStock();
+      renderDashboard();
       document.getElementById('stockForm').reset();
-      showToast('บันทึกข้อมูลสินค้าเข้าสต็อกแล้ว');
+      document.getElementById('stockExistingHint').classList.add('hidden');
+      document.getElementById('stockBarcode').focus();
+      showToast('บันทึกข้อมูลสินค้าเรียบร้อย');
 
       enqueueAndFlush({ action: 'addProduct', barcode, name, price });
     }
 
-    function editProductToForm(barcode) {
-      const found = products.find(p => String(p.Barcode) === String(barcode));
-      if (!found) return;
-      document.getElementById('stockBarcode').value = found.Barcode;
-      document.getElementById('stockName').value = found.Name;
-      document.getElementById('stockPrice').value = found.Price;
-      document.getElementById('stockName').focus();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function requestDeleteProduct(barcode) {
-      openConfirmModal(
-        'ยืนยันการลบสินค้า?',
-        `ต้องการลบบาร์โค้ด ${barcode} ออกจากสต็อกใช่หรือไม่`,
-        () => {
-          products = products.filter(p => String(p.Barcode) !== String(barcode));
-          saveLocalState();
-          renderStock();
-          showToast('ลบสินค้าออกจากสต็อกแล้ว');
-          enqueueAndFlush({ action: 'deleteProduct', barcode });
-        }
-      );
-    }
-
     function saveExpiryLog(e) {
       e.preventDefault();
+      if (isSubmitting) return;
+
       const barcode = document.getElementById('scanBarcode').value.trim();
       const found = products.find(p => String(p.Barcode) === barcode);
       if (!found) {
-        showToast('ไม่พบสินค้านี้ในสต็อก กรุณาเพิ่มก่อนครับ', 'error');
+        showToast('ไม่พบสินค้านี้ในฐานข้อมูล กรุณาเพิ่มก่อนครับ', 'error');
         return;
       }
+
+      lockSubmitBriefly('btnSaveLog');
 
       const expiryDate = document.getElementById('scanExpiry').value;
       const qty = parseInt(document.getElementById('scanQty').value, 10) || 1;
@@ -808,38 +992,81 @@
     }
 
     function renderAll() {
-      renderStock();
+      renderDashboard();
       renderReport();
       renderRecentLogs();
       lucide.createIcons();
     }
 
-    function renderStock() {
-      const q = (document.getElementById('searchStock').value || '').toLowerCase().trim();
-      const filtered = products.filter(p =>
-        String(p.Barcode).toLowerCase().includes(q) ||
-        String(p.Name).toLowerCase().includes(q)
-      );
-      document.getElementById('stockTotal').innerText = products.length;
+    function renderDashboard() {
+      let c50 = 0, c30 = 0, cExp = 0, cNorm = 0;
+      let q50 = 0, q30 = 0, qExp = 0, qNorm = 0;
+      let valNormal = 0, valRtc = 0, valExpired = 0;
 
-      document.getElementById('stockTableBody').innerHTML = filtered.length ? filtered.map(p => `
-        <tr class="hover:bg-slate-50/80 transition">
-          <td class="p-3 font-num text-xs text-slate-500">${escapeHtml(p.Barcode)}</td>
-          <td class="p-3 font-medium text-slate-800">${escapeHtml(p.Name)}</td>
-          <td class="p-3 text-right font-num font-semibold text-slate-700">${Number(p.Price).toLocaleString()} ฿</td>
-          <td class="p-3 text-center whitespace-nowrap">
-            <button onclick="editProductToForm('${escapeHtml(p.Barcode)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" title="แก้ไข">
-              <i data-lucide="pencil" class="w-4 h-4"></i>
-            </button>
-            <button onclick="requestDeleteProduct('${escapeHtml(p.Barcode)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบสินค้า">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
-          </td>
-        </tr>
+      const enriched = logs.map(l => {
+        const rtc = calculateRTC(l.ExpiryDate);
+        const qty = Number(l.Qty) || 1;
+        const price = Number(l.Price) || 0;
+        const lineNormal = price * qty;
+        const lineRtc = rtc.type === 'EXPIRED' ? 0 : lineNormal * rtc.discount;
+
+        valNormal += lineNormal;
+        valRtc += lineRtc;
+        if (rtc.type === 'EXPIRED') valExpired += lineNormal;
+
+        if (rtc.type === 'RTC50') { c50++; q50 += qty; }
+        else if (rtc.type === 'RTC30') { c30++; q30 += qty; }
+        else if (rtc.type === 'EXPIRED') { cExp++; qExp += qty; }
+        else { cNorm++; qNorm += qty; }
+
+        return { ...l, qty, price, rtc };
+      }).sort((a, b) => a.rtc.days - b.rtc.days);
+
+      document.getElementById('dash-c50').innerText = c50;
+      document.getElementById('dash-c30').innerText = c30;
+      document.getElementById('dash-cexp').innerText = cExp;
+      document.getElementById('dash-cnorm').innerText = cNorm;
+
+      document.getElementById('dash-q50').innerText = q50.toLocaleString();
+      document.getElementById('dash-q30').innerText = q30.toLocaleString();
+      document.getElementById('dash-qexp').innerText = qExp.toLocaleString();
+      document.getElementById('dash-qnorm').innerText = qNorm.toLocaleString();
+
+      document.getElementById('dash-val-normal').innerText = formatMoney(valNormal) + ' ฿';
+      document.getElementById('dash-val-rtc').innerText = formatMoney(valRtc) + ' ฿';
+      document.getElementById('dash-val-expired').innerText = formatMoney(valExpired) + ' ฿';
+      document.getElementById('dash-prod-count').innerText = products.length.toLocaleString() + ' รายการ';
+
+      const total = enriched.length;
+      document.getElementById('dash-total-logs').innerText = total;
+
+      const pExp = total ? Math.round((cExp / total) * 100) : 0;
+      const p50 = total ? Math.round((c50 / total) * 100) : 0;
+      const p30 = total ? Math.round((c30 / total) * 100) : 0;
+      const pNorm = total ? Math.max(0, 100 - pExp - p50 - p30) : 0;
+
+      document.getElementById('bar-expired').style.width = pExp + '%';
+      document.getElementById('bar-rtc50').style.width = p50 + '%';
+      document.getElementById('bar-rtc30').style.width = p30 + '%';
+      document.getElementById('bar-normal').style.width = pNorm + '%';
+
+      document.getElementById('pct-exp').innerText = pExp + '%';
+      document.getElementById('pct-50').innerText = p50 + '%';
+      document.getElementById('pct-30').innerText = p30 + '%';
+      document.getElementById('pct-norm').innerText = pNorm + '%';
+
+      const urgent = enriched.filter(i => i.rtc.type !== 'NORMAL').slice(0, 4);
+      document.getElementById('dashUrgentList').innerHTML = urgent.length ? urgent.map(item => `
+        <div class="py-2.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(item.Name)} <span class="text-slate-400 font-normal font-num">×${escapeHtml(item.qty)}</span></p>
+            <p class="text-[11px] text-slate-500">หมดอายุ ${formatThaiDate(item.ExpiryDate)} · เหลือ <strong class="font-num ${item.rtc.days <= 15 ? 'text-rose-600' : 'text-slate-700'}">${escapeHtml(item.rtc.days)}</strong> วัน</p>
+          </div>
+          <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold ${item.rtc.badgeClass}">${escapeHtml(item.rtc.label)}</span>
+        </div>
       `).join('') : `
-        <tr><td colspan="4" class="p-8 text-center text-slate-400 text-xs">ไม่พบรายการสินค้า</td></tr>
+        <div class="py-6 text-center text-xs text-slate-400">ไม่มีรายการเร่งด่วนที่ต้องติดป้าย RTC หรือคัดออก</div>
       `;
-      lucide.createIcons();
     }
 
     function renderRecentLogs() {
@@ -898,8 +1125,8 @@
             <td class="p-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${item.rtc.badgeClass}">${escapeHtml(item.rtc.label)}</span></td>
             <td class="p-3 font-num text-xs text-slate-500">${escapeHtml(item.Barcode)}</td>
             <td class="p-3 font-medium text-slate-800">${escapeHtml(item.Name)}</td>
-            <td class="p-3 text-right font-num text-slate-400">${normalPrice.toLocaleString()} ฿</td>
-            <td class="p-3 text-right font-num font-bold text-indigo-700">${rtcPrice.toLocaleString()} ฿</td>
+            <td class="p-3 text-right font-num text-slate-400">${formatMoney(normalPrice)} ฿</td>
+            <td class="p-3 text-right font-num font-bold text-indigo-700">${formatMoney(rtcPrice)} ฿</td>
             <td class="p-3 text-center whitespace-nowrap text-xs text-slate-600">${formatThaiDate(item.ExpiryDate)}</td>
             <td class="p-3 text-center font-num font-bold ${item.rtc.days <= 15 ? 'text-rose-600' : 'text-slate-700'}">${escapeHtml(item.rtc.days)} วัน</td>
             <td class="p-3 text-center font-num font-medium">${escapeHtml(item.Qty)}</td>
@@ -939,6 +1166,9 @@
               if (targetInputId === 'scanBarcode') {
                 lookupProduct(decodedText);
                 document.getElementById('scanExpiry').focus();
+              } else if (targetInputId === 'stockBarcode') {
+                prefillExistingProduct(decodedText);
+                document.getElementById('stockName').focus();
               }
             }
             showToast('สแกนบาร์โค้ดสำเร็จ');
