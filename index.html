@@ -18,7 +18,6 @@
       font-family: 'Inter', 'Prompt', sans-serif;
       font-variant-numeric: tabular-nums;
     }
-    /* Smooth Tab Animation */
     .tab-pane {
       animation: fadeSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -26,7 +25,6 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    /* Toast Animation */
     @keyframes toastIn {
       from { opacity: 0; transform: translate(-50%, 16px) scale(0.95); }
       to { opacity: 1; transform: translate(-50%, 0) scale(1); }
@@ -34,7 +32,6 @@
     .toast-anim {
       animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    /* Camera Laser Line */
     @keyframes scanLine {
       0% { top: 10%; opacity: 0; }
       15% { opacity: 1; }
@@ -44,7 +41,6 @@
     .scanner-line {
       animation: scanLine 2s ease-in-out infinite;
     }
-    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -66,7 +62,7 @@
 </head>
 <body class="text-slate-800 pb-24 md:pb-12 antialiased">
 
-  <!-- Top Header (Glassmorphism) -->
+  <!-- Top Header -->
   <header class="bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 no-print">
     <div class="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center">
       <div class="flex items-center gap-3">
@@ -81,7 +77,7 @@
 
       <!-- Desktop Navigation Tabs -->
       <nav class="hidden md:flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/60">
-        <button onclick="switchTab('scan')" data-tab="scan" class="desktop-tab px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 bg-white text-indigo-600 shadow-sm">
+        <button onclick="switchTab('scan')" data-tab="scan" class="desktop-tab px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-white text-indigo-600 shadow-sm">
           <i data-lucide="scan-barcode" class="w-4 h-4"></i>
           บันทึกหมดอายุ
         </button>
@@ -98,11 +94,11 @@
 
       <!-- Sync Status & Refresh -->
       <div class="flex items-center gap-2">
-        <div id="syncStatus" class="flex items-center gap-1.5 text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2.5 py-1 rounded-full transition-colors">
+        <button onclick="flushQueue()" id="syncStatus" class="flex items-center gap-1.5 text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2.5 py-1 rounded-full transition-colors cursor-pointer" title="คลิกเพื่อลองส่งคิวที่ค้างอยู่">
           <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
           <span id="syncText">พร้อมใช้งาน</span>
-        </div>
-        <button onclick="fetchData()" id="btnSync" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 flex items-center justify-center transition active:scale-95" title="ซิงค์ข้อมูลล่าสุด">
+        </button>
+        <button onclick="syncAll()" id="btnSync" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 flex items-center justify-center transition active:scale-95" title="ซิงค์ข้อมูลล่าสุด">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
         </button>
       </div>
@@ -126,7 +122,6 @@
         </div>
         <div class="relative bg-black min-h-[260px] flex items-center justify-center">
           <div id="reader" class="w-full"></div>
-          <!-- Decorative scanning frame overlay -->
           <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div class="w-64 h-36 border-2 border-white/40 rounded-2xl relative overflow-hidden">
               <div class="absolute inset-x-0 h-0.5 bg-indigo-400 shadow-[0_0_8px_2px_rgba(129,140,248,0.8)] scanner-line"></div>
@@ -139,15 +134,15 @@
       </div>
     </div>
 
-    <!-- Custom Confirm Delete Modal -->
+    <!-- Custom Confirm Modal -->
     <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
       <div class="bg-white rounded-2xl w-full max-w-xs p-5 shadow-xl border border-slate-100 text-center space-y-4">
         <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
           <i data-lucide="trash-2" class="w-6 h-6"></i>
         </div>
         <div>
-          <h3 class="font-bold text-slate-900 text-base">ยืนยันการลบรายการ?</h3>
-          <p class="text-xs text-slate-500 mt-1">ข้อมูลนี้จะถูกลบออกจากตารางและ Google Sheets</p>
+          <h3 id="confirmTitle" class="font-bold text-slate-900 text-base">ยืนยันการลบรายการ?</h3>
+          <p id="confirmDesc" class="text-xs text-slate-500 mt-1">ข้อมูลนี้จะถูกลบออกจากตารางและ Google Sheets</p>
         </div>
         <div class="grid grid-cols-2 gap-2.5 pt-1">
           <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">ยกเลิก</button>
@@ -159,15 +154,12 @@
     <!-- TAB 1: บันทึกสินค้าหมดอายุ -->
     <section id="view-scan" class="tab-pane space-y-5">
       <div class="bg-white p-5 md:p-6 rounded-3xl shadow-sm border border-slate-200/70">
-        <div class="flex items-center justify-between mb-5">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">บันทึกสินค้าใกล้หมดอายุ</h2>
-            <p class="text-xs text-slate-500 mt-0.5">ยิงบาร์โค้ดเพื่อดึงข้อมูลและคำนวณป้าย RTC อัตโนมัติ</p>
-          </div>
+        <div class="mb-5">
+          <h2 class="text-lg font-bold text-slate-900">บันทึกสินค้าใกล้หมดอายุ</h2>
+          <p class="text-xs text-slate-500 mt-0.5">ยิงบาร์โค้ดเพื่อดึงข้อมูลและคำนวณป้าย RTC อัตโนมัติ</p>
         </div>
 
         <form id="expiryForm" onsubmit="saveExpiryLog(event)" class="space-y-4">
-          <!-- Barcode Input -->
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">บาร์โค้ดสินค้า</label>
             <div class="flex gap-2">
@@ -175,6 +167,7 @@
                 <i data-lucide="barcode" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                 <input type="text" id="scanBarcode" required autofocus placeholder="ยิงบาร์โค้ดหรือพิมพ์..."
                   oninput="lookupProduct(this.value)"
+                  onkeydown="handleBarcodeEnter(event)"
                   class="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-11 pr-4 py-3 text-base font-num font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none transition">
               </div>
               <button type="button" onclick="startScanner('scanBarcode')"
@@ -234,7 +227,6 @@
             </div>
           </div>
 
-          <!-- Instant RTC Recommendation Preview -->
           <div id="rtcAlertPreview" class="hidden p-3.5 rounded-2xl font-semibold text-center text-sm transition-all flex items-center justify-center gap-2"></div>
 
           <button type="submit" id="btnSaveLog"
@@ -263,7 +255,6 @@
     <!-- TAB 2: รายงานติดป้าย RTC -->
     <section id="view-report" class="tab-pane hidden space-y-5">
       <div class="bg-white p-5 md:p-6 rounded-3xl shadow-sm border border-slate-200/70 print-area">
-        <!-- Header & Controls -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-lg md:text-xl font-bold text-slate-900">รายงานแจ้งเตือนติดป้ายลดราคา (RTC)</h2>
@@ -286,7 +277,6 @@
           </div>
         </div>
 
-        <!-- Clickable Stat Cards -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 no-print">
           <button type="button" onclick="quickFilter('RTC50')" class="stat-card text-left bg-rose-50/70 hover:bg-rose-50 border border-rose-200/80 p-4 rounded-2xl transition active:scale-[0.98]">
             <div class="flex items-center justify-between mb-1">
@@ -321,7 +311,6 @@
           </button>
         </div>
 
-        <!-- Report Table -->
         <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
@@ -365,7 +354,7 @@
               class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none">
           </div>
           <div class="md:col-span-2">
-            <input type="number" id="stockPrice" required step="0.01" placeholder="ราคา (฿)"
+            <input type="number" id="stockPrice" required step="0.01" min="0" placeholder="ราคา (฿)"
               class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-num focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none">
           </div>
           <div class="md:col-span-2">
@@ -398,6 +387,7 @@
                 <th class="p-3 font-semibold">บาร์โค้ด</th>
                 <th class="p-3 font-semibold">ชื่อสินค้า</th>
                 <th class="p-3 font-semibold text-right">ราคาขาย (บาท)</th>
+                <th class="p-3 font-semibold text-center">จัดการ</th>
               </tr>
             </thead>
             <tbody id="stockTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -408,64 +398,113 @@
 
   </main>
 
-  <!-- Mobile Bottom Navigation Bar -->
+  <!-- Mobile Bottom Navigation -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/90 z-40 no-print px-2 pb-[env(safe-area-inset-bottom)]">
     <div class="grid grid-cols-3 h-16 max-w-md mx-auto">
-      <button onclick="switchTab('scan')" data-tab="scan" class="mobile-tab flex flex-col items-center justify-center gap-1 text-indigo-600 transition">
+      <button onclick="switchTab('scan')" data-tab="scan" class="mobile-tab flex flex-col items-center justify-center gap-1 text-indigo-600 font-semibold transition">
         <i data-lucide="scan-barcode" class="w-5 h-5"></i>
-        <span class="text-[10px] font-semibold">บันทึก</span>
+        <span class="text-[10px]">บันทึก</span>
       </button>
-      <button onclick="switchTab('report')" data-tab="report" class="mobile-tab relative flex flex-col items-center justify-center gap-1 text-slate-500 transition">
+      <button onclick="switchTab('report')" data-tab="report" class="mobile-tab relative flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition">
         <div class="relative">
           <i data-lucide="clipboard-list" class="w-5 h-5"></i>
           <span class="badge-count hidden absolute -top-1.5 -right-2.5 bg-rose-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none font-num">0</span>
         </div>
-        <span class="text-[10px] font-medium">รายงาน RTC</span>
+        <span class="text-[10px]">รายงาน RTC</span>
       </button>
-      <button onclick="switchTab('stock')" data-tab="stock" class="mobile-tab flex flex-col items-center justify-center gap-1 text-slate-500 transition">
+      <button onclick="switchTab('stock')" data-tab="stock" class="mobile-tab flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition">
         <i data-lucide="package" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium">สต็อกสินค้า</span>
+        <span class="text-[10px]">สต็อกสินค้า</span>
       </button>
     </div>
   </nav>
 
-  <!-- Toast Container -->
+  <!-- Toast -->
   <div id="toast" class="fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-50 hidden no-print pointer-events-none">
-    <div id="toastInner" class="toast-anim bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-medium flex items-center gap-2 whitespace-nowrap">
+    <div class="toast-anim bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-medium flex items-center gap-2 whitespace-nowrap">
       <i id="toastIcon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
       <span id="toastMsg">บันทึกสำเร็จ</span>
     </div>
   </div>
 
   <script>
-    // *** Web App URL จาก Google Apps Script ***
-    const API_URL = 'https://script.google.com/macros/s/AKfycbyAC-VRI2ssPwH9n-nCusMldzaTzSULfO4Y4Eyqo1uHd5LV1Ukhj5FEsk0SiZmf2S8A/exec';
+    // *** วาง URL Web App ของฐานข้อมูลใหม่ที่นี่ ***
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzh4mloEJQ8O4Xif8AatHX77iUTfytGbILIDjbBHQi2C3KUICg2yod7_rF59iDAmuWT/exec';
 
-    let products = JSON.parse(localStorage.getItem('rtc_products')) || [];
-    let logs = JSON.parse(localStorage.getItem('rtc_logs')) || [];
+    const STORAGE_KEYS = {
+      products: 'rtc_v2_products',
+      logs: 'rtc_v2_logs',
+      queue: 'rtc_v2_queue'
+    };
+
+    let products = JSON.parse(localStorage.getItem(STORAGE_KEYS.products)) || [];
+    let logs = JSON.parse(localStorage.getItem(STORAGE_KEYS.logs)) || [];
+    let syncQueue = JSON.parse(localStorage.getItem(STORAGE_KEYS.queue)) || [];
+
     let html5QrcodeScanner = null;
-    let pendingDeleteId = null;
+    let isScannerStarting = false;
+    let confirmCallback = null;
     let toastTimer = null;
 
-    window.onload = () => {
+    window.onload = async () => {
       lucide.createIcons();
       document.getElementById('reportDateText').innerText = 'ข้อมูล ณ วันที่ ' + new Date().toLocaleDateString('th-TH', { dateStyle: 'long' });
       renderAll();
-      fetchData();
+      updateQueueBadge();
+      await syncAll();
     };
 
-    // Toast Helper
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseLocalDate(dateStr) {
+      if (!dateStr) return null;
+      const clean = String(dateStr).split('T')[0].trim();
+      const parts = clean.split('-');
+      if (parts.length !== 3) return null;
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const d = parseInt(parts[2], 10);
+      const dt = new Date(y, m, d);
+      return isNaN(dt) ? null : dt;
+    }
+
+    function formatThaiDate(dateStr) {
+      const dt = parseLocalDate(dateStr);
+      return dt ? dt.toLocaleDateString('th-TH') : escapeHtml(dateStr);
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+      localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(logs));
+      localStorage.setItem(STORAGE_KEYS.queue, JSON.stringify(syncQueue));
+      updateQueueBadge();
+    }
+
+    function updateQueueBadge() {
+      if (syncQueue.length > 0) {
+        setSyncStatus(`รอซิงค์ (${syncQueue.length})`, 'amber');
+      }
+    }
+
     function showToast(msg, type = 'success') {
       const toast = document.getElementById('toast');
       const icon = document.getElementById('toastIcon');
       const text = document.getElementById('toastMsg');
       text.innerText = msg;
 
-      if (type === 'success') icon.setAttribute('class', 'w-4 h-4 text-emerald-400');
-      else if (type === 'error') icon.setAttribute('class', 'w-4 h-4 text-rose-400');
-      else icon.setAttribute('class', 'w-4 h-4 text-amber-400');
-
-      icon.setAttribute('data-lucide', type === 'success' ? 'check-circle' : (type === 'error' ? 'alert-circle' : 'info'));
+      icon.setAttribute('class', type === 'success'
+        ? 'w-4 h-4 text-emerald-400'
+        : (type === 'error' ? 'w-4 h-4 text-rose-400' : 'w-4 h-4 text-amber-400'));
+      icon.setAttribute('data-lucide', type === 'success'
+        ? 'check-circle'
+        : (type === 'error' ? 'alert-circle' : 'info'));
       lucide.createIcons();
 
       toast.classList.remove('hidden');
@@ -473,7 +512,6 @@
       toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
     }
 
-    // Switch Tabs (Syncs Desktop + Mobile Navigation)
     function switchTab(tab) {
       ['scan', 'report', 'stock'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
@@ -499,7 +537,18 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Quick jump to add missing barcode in stock
+    function handleBarcodeEnter(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const code = e.target.value.trim();
+        lookupProduct(code);
+        const found = products.find(p => String(p.Barcode) === code);
+        if (found) {
+          document.getElementById('scanExpiry').focus();
+        }
+      }
+    }
+
     function goToAddStock() {
       const code = document.getElementById('scanBarcode').value.trim();
       switchTab('stock');
@@ -507,38 +556,68 @@
       document.getElementById('stockName').focus();
     }
 
-    // Quantity Stepper
     function adjustQty(delta) {
       const input = document.getElementById('scanQty');
-      const next = Math.max(1, (parseInt(input.value) || 1) + delta);
-      input.value = next;
+      input.value = Math.max(1, (parseInt(input.value, 10) || 1) + delta);
     }
 
-    // Quick Filter from Stat Cards
     function quickFilter(type) {
       const select = document.getElementById('filterRTC');
       select.value = select.value === type ? 'ALL' : type;
       renderReport();
     }
 
-    // Sync Data from Google Sheets
-    async function fetchData() {
-      if (API_URL === 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE') return;
+    // ส่งคิวที่ค้างอยู่ไป Google Sheets
+    async function flushQueue() {
+      if (!API_URL || syncQueue.length === 0) return;
+      setSyncStatus('กำลังส่งคิว...', 'amber');
+      const remaining = [];
+
+      for (const item of syncQueue) {
+        try {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(item)
+          });
+          const data = await res.json();
+          if (data.status !== 'ok') remaining.push(item);
+        } catch (err) {
+          remaining.push(item);
+        }
+      }
+
+      syncQueue = remaining;
+      saveLocalState();
+      if (syncQueue.length === 0) {
+        setSyncStatus('ซิงค์ครบแล้ว', 'emerald');
+      } else {
+        setSyncStatus(`รอซิงค์ (${syncQueue.length})`, 'rose');
+      }
+    }
+
+    // ซิงค์คิวค้างก่อน แล้วค่อยดึงข้อมูลล่าสุดจาก Google Sheets
+    async function syncAll() {
+      if (!API_URL) return;
       const btnIcon = document.querySelector('#btnSync i');
       if (btnIcon) btnIcon.classList.add('animate-spin');
-      setSyncStatus('กำลังซิงค์...', 'amber');
 
       try {
+        await flushQueue();
+        setSyncStatus('กำลังซิงค์...', 'amber');
         const res = await fetch(API_URL + '?action=getAll');
         const data = await res.json();
-        products = data.products || [];
-        logs = data.logs || [];
-        localStorage.setItem('rtc_products', JSON.stringify(products));
-        localStorage.setItem('rtc_logs', JSON.stringify(logs));
-        renderAll();
-        setSyncStatus('ซิงค์ล่าสุดแล้ว', 'emerald');
+        if (data.status === 'ok') {
+          products = Array.isArray(data.products) ? data.products : [];
+          logs = Array.isArray(data.logs) ? data.logs : [];
+          saveLocalState();
+          renderAll();
+          setSyncStatus(syncQueue.length ? `รอซิงค์ (${syncQueue.length})` : 'ซิงค์ล่าสุดแล้ว', syncQueue.length ? 'amber' : 'emerald');
+        } else {
+          setSyncStatus('ซิงค์ผิดพลาด', 'rose');
+        }
       } catch (err) {
-        setSyncStatus('ออฟไลน์', 'rose');
+        setSyncStatus(syncQueue.length ? `รอซิงค์ (${syncQueue.length})` : 'ออฟไลน์', 'rose');
       } finally {
         if (btnIcon) btnIcon.classList.remove('animate-spin');
       }
@@ -556,13 +635,12 @@
         rose: ['bg-rose-50 text-rose-700 border-rose-200/80', 'bg-rose-500']
       };
       const [wrapCls, dotCls] = styles[tone] || styles.emerald;
-      el.className = `flex items-center gap-1.5 text-[11px] font-medium border px-2.5 py-1 rounded-full transition-colors ${wrapCls}`;
+      el.className = `flex items-center gap-1.5 text-[11px] font-medium border px-2.5 py-1 rounded-full transition-colors cursor-pointer ${wrapCls}`;
       dot.className = `w-1.5 h-1.5 rounded-full ${dotCls}`;
     }
 
-    // Lookup Product
     function lookupProduct(barcode) {
-      const cleanCode = barcode.trim();
+      const cleanCode = String(barcode || '').trim();
       const found = products.find(p => String(p.Barcode) === cleanCode);
       const preview = document.getElementById('productPreview');
       const notFound = document.getElementById('productNotFound');
@@ -578,15 +656,15 @@
       }
     }
 
-    // Calculate RTC Level
     function calculateRTC(expiryDateStr) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const expDate = new Date(expiryDateStr);
-      expDate.setHours(0, 0, 0, 0);
-      const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
+      const expDate = parseLocalDate(expiryDateStr);
+      if (!expDate) return { days: 999, type: 'NORMAL', label: 'ปกติ (>30 วัน)', discount: 1, badgeClass: 'bg-emerald-100 text-emerald-800' };
 
-      if (diffDays < 0) return { days: diffDays, type: 'EXPIRED', label: 'หมดอายุแล้ว', discount: 1, badgeClass: 'bg-slate-800 text-white' };
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.round((expDate - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) return { days: diffDays, type: 'EXPIRED', label: 'หมดอายุแล้ว', discount: 0, badgeClass: 'bg-slate-800 text-white' };
       if (diffDays <= 15) return { days: diffDays, type: 'RTC50', label: 'ติดป้าย RTC 50%', discount: 0.5, badgeClass: 'bg-rose-600 text-white' };
       if (diffDays <= 30) return { days: diffDays, type: 'RTC30', label: 'ติดป้าย RTC 30%', discount: 0.7, badgeClass: 'bg-amber-400 text-slate-900' };
       return { days: diffDays, type: 'NORMAL', label: 'ปกติ (>30 วัน)', discount: 1, badgeClass: 'bg-emerald-100 text-emerald-800' };
@@ -598,31 +676,54 @@
       if (!exp) { box.classList.add('hidden'); return; }
       const rtc = calculateRTC(exp);
       box.className = `p-3.5 rounded-2xl font-semibold text-center text-sm flex items-center justify-center gap-2 ${rtc.badgeClass}`;
-      box.innerHTML = `<i data-lucide="info" class="w-4 h-4"></i> เหลือ ${rtc.days} วัน — คำแนะนำ: ${rtc.label}`;
+      box.innerHTML = `<i data-lucide="info" class="w-4 h-4"></i> เหลือ ${escapeHtml(rtc.days)} วัน — คำแนะนำ: ${escapeHtml(rtc.label)}`;
       box.classList.remove('hidden');
       lucide.createIcons();
     }
 
-    // Save Product
     function saveProduct(e) {
       e.preventDefault();
       const barcode = document.getElementById('stockBarcode').value.trim();
       const name = document.getElementById('stockName').value.trim();
       const price = parseFloat(document.getElementById('stockPrice').value);
+      if (!barcode || !name || isNaN(price)) return;
 
       const existingIdx = products.findIndex(p => String(p.Barcode) === barcode);
       if (existingIdx > -1) products[existingIdx] = { Barcode: barcode, Name: name, Price: price };
       else products.unshift({ Barcode: barcode, Name: name, Price: price });
 
-      localStorage.setItem('rtc_products', JSON.stringify(products));
+      saveLocalState();
       renderStock();
       document.getElementById('stockForm').reset();
       showToast('บันทึกข้อมูลสินค้าเข้าสต็อกแล้ว');
 
-      sendPost({ action: 'addProduct', barcode, name, price });
+      enqueueAndFlush({ action: 'addProduct', barcode, name, price });
     }
 
-    // Save Expiry Log
+    function editProductToForm(barcode) {
+      const found = products.find(p => String(p.Barcode) === String(barcode));
+      if (!found) return;
+      document.getElementById('stockBarcode').value = found.Barcode;
+      document.getElementById('stockName').value = found.Name;
+      document.getElementById('stockPrice').value = found.Price;
+      document.getElementById('stockName').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function requestDeleteProduct(barcode) {
+      openConfirmModal(
+        'ยืนยันการลบสินค้า?',
+        `ต้องการลบบาร์โค้ด ${barcode} ออกจากสต็อกใช่หรือไม่`,
+        () => {
+          products = products.filter(p => String(p.Barcode) !== String(barcode));
+          saveLocalState();
+          renderStock();
+          showToast('ลบสินค้าออกจากสต็อกแล้ว');
+          enqueueAndFlush({ action: 'deleteProduct', barcode });
+        }
+      );
+    }
+
     function saveExpiryLog(e) {
       e.preventDefault();
       const barcode = document.getElementById('scanBarcode').value.trim();
@@ -633,13 +734,23 @@
       }
 
       const expiryDate = document.getElementById('scanExpiry').value;
-      const qty = parseInt(document.getElementById('scanQty').value) || 1;
-      const tempId = 'LOG-' + Date.now();
+      const qty = parseInt(document.getElementById('scanQty').value, 10) || 1;
+      const id = 'LOG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      const createdAt = new Date().toISOString();
 
-      logs.unshift({ ID: tempId, Barcode: barcode, Name: found.Name, Price: found.Price, ExpiryDate: expiryDate, Qty: qty });
-      localStorage.setItem('rtc_logs', JSON.stringify(logs));
+      logs.unshift({
+        ID: id,
+        Barcode: barcode,
+        Name: found.Name,
+        Price: Number(found.Price),
+        ExpiryDate: expiryDate,
+        Qty: qty,
+        CreatedAt: createdAt
+      });
 
+      saveLocalState();
       renderAll();
+
       document.getElementById('expiryForm').reset();
       document.getElementById('scanQty').value = 1;
       document.getElementById('productPreview').classList.add('hidden');
@@ -647,44 +758,55 @@
       document.getElementById('scanBarcode').focus();
       showToast('บันทึกวันหมดอายุเรียบร้อย');
 
-      sendPost({ action: 'addLog', barcode, name: found.Name, price: found.Price, expiryDate, qty });
+      enqueueAndFlush({
+        action: 'addLog',
+        id,
+        barcode,
+        name: found.Name,
+        price: Number(found.Price),
+        expiryDate,
+        qty,
+        createdAt
+      });
     }
 
-    // Custom Delete Confirmation
     function requestDeleteLog(id) {
-      pendingDeleteId = id;
+      openConfirmModal(
+        'ยืนยันการลบรายการ?',
+        'ข้อมูลนี้จะถูกลบออกจากตารางและ Google Sheets',
+        () => {
+          logs = logs.filter(l => String(l.ID) !== String(id));
+          saveLocalState();
+          renderAll();
+          showToast('ลบรายการเรียบร้อย');
+          enqueueAndFlush({ action: 'deleteLog', id });
+        }
+      );
+    }
+
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById('confirmTitle').innerText = title;
+      document.getElementById('confirmDesc').innerText = desc;
+      confirmCallback = onConfirm;
       document.getElementById('confirmModal').classList.remove('hidden');
       document.getElementById('btnConfirmDelete').onclick = () => {
-        logs = logs.filter(l => String(l.ID) !== String(pendingDeleteId));
-        localStorage.setItem('rtc_logs', JSON.stringify(logs));
-        renderAll();
+        const cb = confirmCallback;
         closeConfirmModal();
-        showToast('ลบรายการเรียบร้อย');
-        sendPost({ action: 'deleteLog', id: pendingDeleteId });
+        if (typeof cb === 'function') cb();
       };
     }
 
     function closeConfirmModal() {
-      pendingDeleteId = null;
+      confirmCallback = null;
       document.getElementById('confirmModal').classList.add('hidden');
     }
 
-    // Async POST to Google Sheets
-    async function sendPost(payload) {
-      if (API_URL === 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE') return;
-      setSyncStatus('กำลังบันทึก...', 'amber');
-      try {
-        await fetch(API_URL, {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-        setSyncStatus('บันทึกสำเร็จ', 'emerald');
-      } catch (err) {
-        setSyncStatus('รอซิงค์ภายหลัง', 'rose');
-      }
+    async function enqueueAndFlush(payload) {
+      syncQueue.push(payload);
+      saveLocalState();
+      await flushQueue();
     }
 
-    // Renderers
     function renderAll() {
       renderStock();
       renderReport();
@@ -693,19 +815,31 @@
     }
 
     function renderStock() {
-      const q = (document.getElementById('searchStock').value || '').toLowerCase();
-      const filtered = products.filter(p => String(p.Barcode).toLowerCase().includes(q) || String(p.Name).toLowerCase().includes(q));
+      const q = (document.getElementById('searchStock').value || '').toLowerCase().trim();
+      const filtered = products.filter(p =>
+        String(p.Barcode).toLowerCase().includes(q) ||
+        String(p.Name).toLowerCase().includes(q)
+      );
       document.getElementById('stockTotal').innerText = products.length;
 
       document.getElementById('stockTableBody').innerHTML = filtered.length ? filtered.map(p => `
         <tr class="hover:bg-slate-50/80 transition">
-          <td class="p-3 font-num text-xs text-slate-500">${p.Barcode}</td>
-          <td class="p-3 font-medium text-slate-800">${p.Name}</td>
+          <td class="p-3 font-num text-xs text-slate-500">${escapeHtml(p.Barcode)}</td>
+          <td class="p-3 font-medium text-slate-800">${escapeHtml(p.Name)}</td>
           <td class="p-3 text-right font-num font-semibold text-slate-700">${Number(p.Price).toLocaleString()} ฿</td>
+          <td class="p-3 text-center whitespace-nowrap">
+            <button onclick="editProductToForm('${escapeHtml(p.Barcode)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" title="แก้ไข">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button onclick="requestDeleteProduct('${escapeHtml(p.Barcode)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบสินค้า">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
         </tr>
       `).join('') : `
-        <tr><td colspan="3" class="p-8 text-center text-slate-400 text-xs">ไม่พบรายการสินค้า</td></tr>
+        <tr><td colspan="4" class="p-8 text-center text-slate-400 text-xs">ไม่พบรายการสินค้า</td></tr>
       `;
+      lucide.createIcons();
     }
 
     function renderRecentLogs() {
@@ -715,10 +849,10 @@
         return `
           <div class="py-3 flex justify-between items-center gap-3">
             <div class="min-w-0">
-              <p class="font-semibold text-slate-800 truncate">${l.Name} <span class="text-xs font-normal text-slate-400 font-num">×${l.Qty}</span></p>
-              <p class="text-xs text-slate-500 mt-0.5">หมดอายุ: ${new Date(l.ExpiryDate).toLocaleDateString('th-TH')}</p>
+              <p class="font-semibold text-slate-800 truncate">${escapeHtml(l.Name)} <span class="text-xs font-normal text-slate-400 font-num">×${escapeHtml(l.Qty)}</span></p>
+              <p class="text-xs text-slate-500 mt-0.5">หมดอายุ: ${formatThaiDate(l.ExpiryDate)}</p>
             </div>
-            <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold ${rtc.badgeClass}">${rtc.label}</span>
+            <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold ${rtc.badgeClass}">${escapeHtml(rtc.label)}</span>
           </div>
         `;
       }).join('') : `
@@ -757,20 +891,20 @@
       const displayList = filter === 'ALL' ? enriched : enriched.filter(item => item.rtc.type === filter);
 
       document.getElementById('reportTableBody').innerHTML = displayList.length ? displayList.map(item => {
-        const normalPrice = Number(item.Price);
+        const normalPrice = Number(item.Price) || 0;
         const rtcPrice = item.rtc.type === 'EXPIRED' ? 0 : (normalPrice * item.rtc.discount);
         return `
           <tr class="hover:bg-slate-50/80 transition">
-            <td class="p-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${item.rtc.badgeClass}">${item.rtc.label}</span></td>
-            <td class="p-3 font-num text-xs text-slate-500">${item.Barcode}</td>
-            <td class="p-3 font-medium text-slate-800">${item.Name}</td>
+            <td class="p-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${item.rtc.badgeClass}">${escapeHtml(item.rtc.label)}</span></td>
+            <td class="p-3 font-num text-xs text-slate-500">${escapeHtml(item.Barcode)}</td>
+            <td class="p-3 font-medium text-slate-800">${escapeHtml(item.Name)}</td>
             <td class="p-3 text-right font-num text-slate-400">${normalPrice.toLocaleString()} ฿</td>
             <td class="p-3 text-right font-num font-bold text-indigo-700">${rtcPrice.toLocaleString()} ฿</td>
-            <td class="p-3 text-center whitespace-nowrap text-xs text-slate-600">${new Date(item.ExpiryDate).toLocaleDateString('th-TH')}</td>
-            <td class="p-3 text-center font-num font-bold ${item.rtc.days <= 15 ? 'text-rose-600' : 'text-slate-700'}">${item.rtc.days} วัน</td>
-            <td class="p-3 text-center font-num font-medium">${item.Qty}</td>
+            <td class="p-3 text-center whitespace-nowrap text-xs text-slate-600">${formatThaiDate(item.ExpiryDate)}</td>
+            <td class="p-3 text-center font-num font-bold ${item.rtc.days <= 15 ? 'text-rose-600' : 'text-slate-700'}">${escapeHtml(item.rtc.days)} วัน</td>
+            <td class="p-3 text-center font-num font-medium">${escapeHtml(item.Qty)}</td>
             <td class="p-3 text-center no-print">
-              <button onclick="requestDeleteLog('${item.ID}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบรายการ">
+              <button onclick="requestDeleteLog('${escapeHtml(item.ID)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบรายการ">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
             </td>
@@ -782,36 +916,54 @@
       lucide.createIcons();
     }
 
-    // Barcode Scanner
-    function startScanner(targetInputId) {
+    async function startScanner(targetInputId) {
+      if (isScannerStarting) return;
+      isScannerStarting = true;
       document.getElementById('cameraModal').classList.remove('hidden');
-      html5QrcodeScanner = new Html5Qrcode("reader");
-      html5QrcodeScanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 140 } },
-        (decodedText) => {
-          document.getElementById(targetInputId).value = decodedText;
-          if (targetInputId === 'scanBarcode') lookupProduct(decodedText);
-          showToast('สแกนบาร์โค้ดสำเร็จ');
-          stopScanner();
-        },
-        () => {}
-      ).catch(() => {
+
+      try {
+        if (html5QrcodeScanner) {
+          try { await html5QrcodeScanner.stop(); } catch (_) {}
+          try { await html5QrcodeScanner.clear(); } catch (_) {}
+          html5QrcodeScanner = null;
+        }
+
+        html5QrcodeScanner = new Html5Qrcode("reader");
+        await html5QrcodeScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 140 } },
+          async (decodedText) => {
+            const inputEl = document.getElementById(targetInputId);
+            if (inputEl) {
+              inputEl.value = decodedText;
+              if (targetInputId === 'scanBarcode') {
+                lookupProduct(decodedText);
+                document.getElementById('scanExpiry').focus();
+              }
+            }
+            showToast('สแกนบาร์โค้ดสำเร็จ');
+            await stopScanner();
+          },
+          () => {}
+        );
+      } catch (err) {
         showToast('ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์หรือใช้ HTTPS', 'error');
-        stopScanner();
-      });
+        await stopScanner();
+      } finally {
+        isScannerStarting = false;
+      }
     }
 
-    function stopScanner() {
+    async function stopScanner() {
+      document.getElementById('cameraModal').classList.add('hidden');
       if (html5QrcodeScanner) {
-        html5QrcodeScanner.stop().then(() => {
-          html5QrcodeScanner.clear();
-          document.getElementById('cameraModal').classList.add('hidden');
-        }).catch(() => {
-          document.getElementById('cameraModal').classList.add('hidden');
-        });
-      } else {
-        document.getElementById('cameraModal').classList.add('hidden');
+        try {
+          if (html5QrcodeScanner.isScanning) {
+            await html5QrcodeScanner.stop();
+          }
+          await html5QrcodeScanner.clear();
+        } catch (_) {}
+        html5QrcodeScanner = null;
       }
     }
   </script>
