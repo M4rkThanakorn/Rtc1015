@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b6e4f">
   <title>RTC Smart Check — ระบบเช็กวันหมดอายุและป้ายลดราคา</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,55 +12,57 @@
   <style>
     :root {
       color-scheme: light;
-      --bg: #f3f6f4;
+      --bg: #eff3f1;
       --surface: #ffffff;
-      --surface-2: #f8faf9;
+      --surface-2: #f6f9f7;
+      --surface-3: #ebf1ee;
       --ink: #0f241c;
       --muted: #556b62;
-      --line: #dce5e0;
-      --line-strong: #c2d0c8;
+      --line: #dbe4df;
+      --line-strong: #bfcec6;
       --brand: #0b6e4f;
       --brand-2: #08563e;
-      --brand-soft: rgba(11, 110, 79, 0.1);
+      --brand-soft: rgba(11, 110, 79, 0.11);
       --y: #ffcf1b;
       --y-ink: #2a2100;
-      --y-soft: rgba(255, 207, 27, 0.16);
+      --y-soft: rgba(255, 207, 27, 0.18);
       --r: #dc2626;
       --r-soft: rgba(220, 38, 38, 0.12);
-      --exp: #334155;
-      --exp-soft: rgba(51, 65, 85, 0.14);
+      --exp: #475569;
+      --exp-soft: rgba(71, 85, 105, 0.14);
       --ok: #0d9488;
       --ok-soft: rgba(13, 148, 136, 0.12);
-      --shadow: 0 1px 2px rgba(15, 36, 28, 0.04), 0 8px 24px -8px rgba(15, 36, 28, 0.08);
-      --shadow-lg: 0 20px 44px -12px rgba(15, 36, 28, 0.22);
-      --radius: 16px;
-      --radius-sm: 10px;
+      --shadow: 0 2px 4px rgba(15, 36, 28, 0.04), 0 12px 28px -12px rgba(15, 36, 28, 0.10);
+      --shadow-lg: 0 24px 48px -14px rgba(15, 36, 28, 0.24);
+      --radius: 18px;
+      --radius-sm: 12px;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
         color-scheme: dark;
-        --bg: #0b1410;
-        --surface: #12201a;
-        --surface-2: #172821;
-        --ink: #ebf4ef;
+        --bg: #0a120f;
+        --surface: #121f1a;
+        --surface-2: #172721;
+        --surface-3: #1d3129;
+        --ink: #ecf5f0;
         --muted: #93aba1;
         --line: #23382f;
-        --line-strong: #314e42;
-        --brand: #189e72;
-        --brand-2: #12805b;
-        --brand-soft: rgba(24, 158, 114, 0.16);
+        --line-strong: #325043;
+        --brand: #18a376;
+        --brand-2: #12845f;
+        --brand-soft: rgba(24, 163, 118, 0.18);
         --y: #facc15;
         --y-ink: #1e1800;
         --y-soft: rgba(250, 204, 21, 0.14);
-        --r: #ef4444;
-        --r-soft: rgba(239, 68, 68, 0.16);
-        --exp: #64748b;
-        --exp-soft: rgba(100, 116, 139, 0.2);
+        --r: #f05252;
+        --r-soft: rgba(240, 82, 82, 0.16);
+        --exp: #94a3b8;
+        --exp-soft: rgba(148, 163, 184, 0.18);
         --ok: #2dd4bf;
-        --ok-soft: rgba(45, 212, 191, 0.14);
-        --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 26px -10px rgba(0, 0, 0, 0.45);
-        --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+        --ok-soft: rgba(45, 212, 191, 0.15);
+        --shadow: 0 2px 4px rgba(0, 0, 0, 0.25), 0 14px 30px -12px rgba(0, 0, 0, 0.5);
+        --shadow-lg: 0 28px 54px -14px rgba(0, 0, 0, 0.7);
       }
     }
 
@@ -84,13 +87,14 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: color-mix(in srgb, var(--surface) 88%, transparent);
-      backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--surface) 86%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--line);
     }
 
     .topbar-inner {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
       padding: 12px 16px;
       display: flex;
@@ -107,32 +111,34 @@
     }
 
     .brand-logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
       background: linear-gradient(135deg, var(--brand), var(--brand-2));
       color: #fff;
       display: grid;
       place-items: center;
       font-weight: 700;
-      font-size: 15px;
-      letter-spacing: -0.02em;
-      box-shadow: 0 6px 14px -4px rgba(11, 110, 79, 0.45);
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      box-shadow: 0 8px 18px -6px rgba(11, 110, 79, 0.55);
     }
 
     .brand-title {
       margin: 0;
-      font-size: 1.12rem;
+      font-size: 1.08rem;
       font-weight: 700;
       letter-spacing: -0.01em;
+      line-height: 1.25;
     }
 
     .brand-sub {
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       color: var(--muted);
       display: flex;
       align-items: center;
       gap: 6px;
+      margin-top: 2px;
     }
 
     .dot {
@@ -141,34 +147,36 @@
       border-radius: 99px;
       background: var(--muted);
       display: inline-block;
+      flex-shrink: 0;
     }
-    .dot.live { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
-    .dot.warn { background: var(--y); }
+    .dot.live { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
+    .dot.warn { background: var(--y); animation: pulse 1.2s infinite; }
     .dot.err { background: var(--r); }
+    @keyframes pulse { 50% { opacity: 0.4; } }
 
     .auth-bar {
       display: flex;
       align-items: center;
       gap: 8px;
       flex: 1 1 280px;
-      max-width: 420px;
+      max-width: 440px;
     }
 
     /* Controls */
     input, select, button {
       font-family: inherit;
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       border-radius: var(--radius-sm);
       border: 1px solid var(--line-strong);
       background: var(--surface);
       color: var(--ink);
       min-width: 0;
-      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s, transform 0.08s;
+      transition: border-color 0.16s, box-shadow 0.16s, background 0.16s, transform 0.08s;
     }
 
     input, select {
-      padding: 10px 12px;
-      height: 44px;
+      padding: 10px 13px;
+      height: 46px;
     }
 
     input:focus, select:focus {
@@ -181,7 +189,7 @@
 
     button {
       padding: 10px 15px;
-      height: 44px;
+      height: 46px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -192,17 +200,14 @@
       user-select: none;
     }
 
-    button:active:not(:disabled) { transform: scale(0.98); }
-
-    button:disabled, fieldset:disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled, fieldset:disabled { opacity: 0.48; cursor: not-allowed; }
 
     .btn-primary {
       background: var(--brand);
       border-color: var(--brand);
       color: #fff;
+      box-shadow: 0 4px 12px -4px rgba(11, 110, 79, 0.4);
     }
     .btn-primary:hover:not(:disabled) { background: var(--brand-2); }
 
@@ -211,45 +216,61 @@
       border-color: var(--y);
       color: var(--y-ink);
       font-weight: 700;
+      box-shadow: 0 4px 14px -4px rgba(255, 207, 27, 0.55);
     }
-    .btn-accent:hover:not(:disabled) { filter: brightness(0.97); }
+    .btn-accent:hover:not(:disabled) { filter: brightness(0.96); }
 
     .btn-ghost {
       background: var(--surface-2);
       border-color: var(--line);
       color: var(--ink);
     }
-    .btn-ghost:hover:not(:disabled) { border-color: var(--line-strong); background: var(--line); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-3); }
+
+    .btn-icon {
+      width: 46px;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .btn-sm {
+      height: 36px;
+      padding: 0 12px;
+      font-size: 0.84rem;
+      border-radius: 10px;
+    }
 
     .btn-danger-soft {
       background: var(--r-soft);
       border-color: transparent;
       color: var(--r);
       height: 34px;
-      padding: 0 10px;
-      font-size: 0.84rem;
+      padding: 0 11px;
+      font-size: 0.83rem;
+      border-radius: 9px;
     }
     .btn-danger-soft:hover:not(:disabled) { background: var(--r); color: #fff; }
 
     /* Layout */
     .container {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 18px 16px 64px;
+      padding: 18px 16px 92px;
       display: grid;
       gap: 18px;
     }
 
-    @media (min-width: 920px) {
+    @media (min-width: 960px) {
+      .container { padding-bottom: 40px; }
       .workspace-grid {
         display: grid;
-        grid-template-columns: 400px 1fr;
-        gap: 18px;
+        grid-template-columns: 410px 1fr;
+        gap: 20px;
         align-items: start;
       }
       .sticky-col {
         position: sticky;
-        top: 76px;
+        top: 82px;
       }
     }
 
@@ -266,12 +287,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
     }
 
     .card-title {
       margin: 0;
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -279,9 +301,9 @@
     }
 
     .pill-count {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
-      padding: 2px 9px;
+      padding: 3px 10px;
       border-radius: 99px;
       background: var(--brand-soft);
       color: var(--brand);
@@ -289,13 +311,18 @@
 
     fieldset { border: 0; padding: 0; margin: 0; }
 
-    .field { margin-bottom: 12px; }
+    .field { margin-bottom: 13px; }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
     .field label {
       display: block;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
       color: var(--muted);
-      margin-bottom: 5px;
     }
     .field input, .field select { width: 100%; }
 
@@ -311,12 +338,65 @@
     }
     .input-group > input { flex: 1; }
 
+    /* Stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .stepper button {
+      border: 0;
+      border-radius: 0;
+      width: 40px;
+      height: 44px;
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 1.15rem;
+      padding: 0;
+    }
+    .stepper button:hover:not(:disabled) { background: var(--surface-3); }
+    .stepper input {
+      border: 0;
+      border-radius: 0;
+      height: 44px;
+      text-align: center;
+      font-weight: 700;
+      padding: 0 4px;
+      box-shadow: none !important;
+    }
+
+    /* Quick Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+    }
+    .chip {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 99px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .chip:hover:not(:disabled) {
+      border-color: var(--brand);
+      color: var(--brand);
+      background: var(--brand-soft);
+    }
+
     /* Scanner Box */
     .scanner-wrap {
-      margin-bottom: 12px;
-      border-radius: 12px;
+      margin-bottom: 13px;
+      border-radius: 14px;
       overflow: hidden;
-      border: 1px solid var(--line-strong);
+      border: 2px solid var(--brand);
       background: #09110d;
       display: none;
     }
@@ -324,44 +404,41 @@
     #reader { width: 100%; }
     #reader video { border-radius: 10px; }
 
-    /* Live Preview Strip */
+    /* Live Preview Card */
     .preview-box {
-      border-radius: 12px;
-      padding: 12px 14px;
-      border: 1px dashed var(--line-strong);
+      border-radius: 14px;
+      padding: 13px 14px;
+      border: 1.5px dashed var(--line-strong);
       background: var(--surface-2);
       margin-bottom: 14px;
-      min-height: 56px;
+      min-height: 64px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
+      transition: all 0.2s ease;
     }
     .preview-box.t30 { background: var(--y-soft); border-style: solid; border-color: var(--y); }
     .preview-box.t50 { background: var(--r-soft); border-style: solid; border-color: var(--r); }
     .preview-box.t0 { background: var(--exp-soft); border-style: solid; border-color: var(--exp); }
     .preview-box.ok { background: var(--ok-soft); border-style: solid; border-color: var(--ok); }
 
-    .actions-stack {
-      display: grid;
-      gap: 8px;
-    }
-    .actions-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+    .actions-stack { display: grid; gap: 8px; }
+    .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
     /* KPI Summary Cards */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
-    @media (max-width: 520px) {
-      .kpi-grid { grid-template-columns: 1fr; }
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+      .kpi-card { padding: 11px 10px !important; }
+      .kpi-val { font-size: 1.25rem !important; }
+      .kpi-note { display: none; }
     }
 
     .kpi-card {
@@ -371,31 +448,37 @@
       background: var(--surface-2);
       cursor: pointer;
       text-align: left;
-      transition: transform 0.12s, border-color 0.15s;
+      display: block;
+      width: 100%;
+      height: auto;
+      white-space: normal;
+      transition: transform 0.14s, border-color 0.15s, box-shadow 0.15s;
     }
-    .kpi-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
-    .kpi-card.active-filter { outline: 2px solid var(--brand); border-color: var(--brand); }
+    .kpi-card:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--shadow); }
+    .kpi-card.active-filter { outline: 2px solid var(--brand); border-color: var(--brand); background: var(--surface); }
 
     .kpi-card.k30 { border-top: 4px solid var(--y); }
     .kpi-card.k50 { border-top: 4px solid var(--r); }
     .kpi-card.k0 { border-top: 4px solid var(--exp); }
 
     .kpi-label {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--muted);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
     }
     .kpi-val {
       font-size: 1.55rem;
       font-weight: 700;
       margin: 4px 0 2px;
       line-height: 1.15;
+      color: var(--ink);
     }
     .kpi-sub {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
     }
 
@@ -404,39 +487,39 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
-    .toolbar > input { flex: 1 1 180px; }
-    .toolbar > select { flex: 0 1 180px; }
+    .toolbar > input { flex: 1 1 200px; }
+    .toolbar > select { flex: 0 1 190px; }
 
-    /* Table */
+    /* Desktop Table */
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: 14px;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
       white-space: nowrap;
-      font-size: 0.92rem;
+      font-size: 0.91rem;
     }
 
     thead th {
       background: var(--surface-2);
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
-      padding: 10px 12px;
+      letter-spacing: 0.04em;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--line);
       text-align: left;
     }
 
     tbody td {
-      padding: 10px 12px;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--line);
       vertical-align: middle;
     }
@@ -445,31 +528,30 @@
     tbody tr:hover { background: var(--surface-2); }
 
     .prod-name { font-weight: 600; color: var(--ink); }
-    .prod-code { font-size: 0.78rem; color: var(--muted); }
+    .prod-code { font-size: 0.76rem; color: var(--muted); margin-top: 1px; }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 99px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
     }
     .badge.t30 { background: var(--y-soft); color: var(--y-ink); border: 1px solid var(--y); }
     .badge.t50 { background: var(--r-soft); color: var(--r); border: 1px solid rgba(220, 38, 38, 0.35); }
     .badge.t0 { background: var(--exp-soft); color: var(--exp); border: 1px solid rgba(100, 116, 139, 0.35); }
     .badge.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid rgba(13, 148, 136, 0.3); }
-
     @media (prefers-color-scheme: dark) {
       .badge.t30 { color: var(--y); }
     }
 
     .sync-tag {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 6px;
+      padding: 3px 8px;
+      border-radius: 7px;
       background: var(--surface-2);
       color: var(--muted);
       border: 1px solid var(--line);
@@ -483,21 +565,84 @@
       .sync-tag.pending { color: var(--y); }
     }
 
-    .empty-cell {
+    .empty-state {
       text-align: center;
-      padding: 32px 16px !important;
+      padding: 38px 16px;
       color: var(--muted);
+    }
+
+    /* Mobile Card List */
+    .mobile-list { display: none; gap: 10px; }
+    .m-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px;
+      background: var(--surface-2);
+      display: grid;
+      gap: 9px;
+    }
+    .m-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .m-card-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-size: 0.82rem;
+    }
+    .m-meta-label { color: var(--muted); font-size: 0.72rem; }
+    .m-meta-val { font-weight: 700; color: var(--ink); }
+    .m-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .table-wrap { display: none; }
+      .mobile-list { display: grid; }
+    }
+
+    /* Mobile Sticky Sync Bar */
+    .mobile-sync-bar {
+      display: none;
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 40;
+      background: var(--ink);
+      color: var(--surface);
+      padding: 10px 12px 10px 16px;
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    @media (max-width: 959px) {
+      .mobile-sync-bar.show { display: flex; }
     }
 
     /* Toast */
     .toast-host {
       position: fixed;
-      bottom: 18px;
+      bottom: 20px;
       right: 18px;
       z-index: 80;
       display: grid;
       gap: 8px;
       max-width: min(380px, calc(100vw - 36px));
+      pointer-events: none;
+    }
+    @media (max-width: 959px) {
+      .toast-host { bottom: 84px; right: 12px; left: 12px; max-width: none; }
     }
 
     .toast {
@@ -524,25 +669,26 @@
     /* RTC Price Tag Modal */
     dialog {
       border: 1px solid var(--line);
-      border-radius: 18px;
+      border-radius: 20px;
       background: var(--surface);
       color: var(--ink);
       box-shadow: var(--shadow-lg);
       padding: 0;
-      max-width: 780px;
+      max-width: 820px;
       width: calc(100% - 24px);
     }
     dialog::backdrop {
-      background: rgba(8, 16, 12, 0.55);
-      backdrop-filter: blur(4px);
+      background: rgba(8, 16, 12, 0.58);
+      backdrop-filter: blur(5px);
     }
     .modal-head {
-      padding: 14px 18px;
+      padding: 15px 18px;
       border-bottom: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      flex-wrap: wrap;
     }
     .modal-body {
       padding: 18px;
@@ -556,7 +702,7 @@
     }
     .rtc-sticker {
       border: 2px dashed #142b22;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 12px;
       background: #fff;
       color: #142b22;
@@ -564,6 +710,7 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 6px;
+      break-inside: avoid;
     }
     .rtc-sticker.s30 .rtc-off { background: #ffd51e; color: #142b22; }
     .rtc-sticker.s50 .rtc-off { background: #d7261e; color: #fff; }
@@ -572,7 +719,7 @@
       font-weight: 700;
       text-align: center;
       padding: 4px 8px;
-      border-radius: 6px;
+      border-radius: 8px;
     }
     .rtc-price-row {
       display: flex;
@@ -614,6 +761,7 @@
 
       <div class="auth-bar">
         <input id="key" type="password" placeholder="รหัสร้าน (Store Key)" autocomplete="current-password">
+        <button id="soundBtn" class="btn-ghost btn-icon" type="button" title="เปิด/ปิดเสียงบี๊บ">🔊</button>
         <button id="get" class="btn-primary" type="button">Get data</button>
       </div>
     </div>
@@ -653,13 +801,26 @@
             </div>
             <div class="field">
               <label for="qty">จำนวน (ชิ้น)</label>
-              <input id="qty" type="number" min="1" step="1" value="1" inputmode="numeric">
+              <div class="stepper">
+                <button type="button" id="qtyMinus" aria-label="ลดจำนวน">−</button>
+                <input id="qty" type="number" min="1" step="1" value="1" inputmode="numeric">
+                <button type="button" id="qtyPlus" aria-label="เพิ่มจำนวน">+</button>
+              </div>
             </div>
           </div>
 
           <div class="field">
-            <label for="exp">วันหมดอายุ</label>
+            <div class="field-label-row">
+              <label for="exp">วันหมดอายุ</label>
+              <span id="expHint" style="font-size:0.76rem;color:var(--muted)"></span>
+            </div>
             <input id="exp" type="date">
+            <div class="chips">
+              <button type="button" class="chip" data-add-days="0">วันนี้</button>
+              <button type="button" class="chip" data-add-days="7">+7 วัน</button>
+              <button type="button" class="chip" data-add-days="15">+15 วัน</button>
+              <button type="button" class="chip" data-add-days="30">+30 วัน</button>
+            </div>
           </div>
 
           <div id="result" class="preview-box" aria-live="polite">
@@ -676,13 +837,13 @@
         </fieldset>
       </section>
 
-      <!-- Right: Dashboard & Table -->
+      <!-- Right: Dashboard & List -->
       <section class="card">
         <div class="card-head">
           <h2 class="card-title">ภาพรวมสต็อกและรายการติดตาม</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" id="openTags" class="btn-ghost" style="height:36px;padding:0 12px;font-size:0.85rem">🏷 ป้ายลดราคา</button>
-            <button type="button" id="refreshBtn" class="btn-ghost" style="height:36px;padding:0 12px;font-size:0.85rem" disabled>↻ รีเฟรช</button>
+            <button type="button" id="openTags" class="btn-ghost btn-sm">🏷 ป้ายลดราคา</button>
+            <button type="button" id="refreshBtn" class="btn-ghost btn-sm" disabled>↻ รีเฟรช</button>
           </div>
         </div>
 
@@ -692,13 +853,14 @@
           <input id="search" type="search" placeholder="ค้นหาชื่อสินค้า หรือบาร์โค้ด...">
           <select id="filter" aria-label="กรองสถานะ">
             <option value="">ทุกสถานะ</option>
-            <option value="t30">ติดลด 30% (≤ 30 วัน)</option>
-            <option value="t50">ติดลด 50% (≤ 15 วัน)</option>
+            <option value="t30">ติดลด 30% (16–30 วัน)</option>
+            <option value="t50">ติดลด 50% (0–15 วัน)</option>
             <option value="t0">หมดอายุแล้ว (&lt; 0 วัน)</option>
             <option value="ok">ปกติ (&gt; 30 วัน)</option>
           </select>
         </div>
 
+        <!-- Desktop Table -->
         <div class="table-wrap">
           <table>
             <thead>
@@ -716,17 +878,29 @@
             <tbody id="rows"></tbody>
           </table>
         </div>
+
+        <!-- Mobile Card List -->
+        <div class="mobile-list" id="mobileRows"></div>
       </section>
     </div>
   </main>
+
+  <!-- Mobile Sticky Sync Bar -->
+  <div class="mobile-sync-bar" id="mobileSyncBar">
+    <div>
+      <div style="font-size:0.76rem;opacity:0.8">มีรายการรอส่งเข้าชีต</div>
+      <div style="font-weight:700;font-size:0.98rem" id="mobilePendingText">0 รายการ</div>
+    </div>
+    <button type="button" id="mobileSendBtn" class="btn-accent btn-sm">ส่งข้อมูลเลย</button>
+  </div>
 
   <!-- RTC Printable Tag Modal -->
   <dialog id="tagModal">
     <div class="modal-head no-print">
       <strong>ป้ายลดราคา RTC (รายการที่เข้าเกณฑ์ 30% และ 50%)</strong>
       <div style="display:flex;gap:8px">
-        <button type="button" class="btn-primary" id="printTagsBtn" style="height:36px;padding:0 12px;font-size:0.85rem">🖨 พิมพ์ป้าย</button>
-        <button type="button" class="btn-ghost" id="closeModalBtn" style="height:36px;padding:0 12px;font-size:0.85rem">ปิด</button>
+        <button type="button" class="btn-primary btn-sm" id="printTagsBtn">🖨 พิมพ์ป้าย</button>
+        <button type="button" class="btn-ghost btn-sm" id="closeModalBtn">ปิด</button>
       </div>
     </div>
     <div class="modal-body">
@@ -747,6 +921,7 @@
     let scanner = null;
     let camBusy = false;
     let nameManuallyEdited = false;
+    let soundOn = localStorage.getItem('rtc_sound') !== '0';
 
     const storageKeyFor = k => `rtc_pending_${encodeURIComponent(k.trim())}`;
 
@@ -758,6 +933,28 @@
       minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2,
       maximumFractionDigits: 2
     });
+
+    function beep(freq = 880, dur = 0.07) {
+      if (!soundOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close().catch(() => {}); }, dur * 1000);
+      } catch (e) {}
+      if (navigator.vibrate) navigator.vibrate(35);
+    }
+
+    function updateSoundIcon() {
+      $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+      $('soundBtn').title = soundOn ? 'ปิดเสียงบี๊บ' : 'เปิดเสียงบี๊บ';
+    }
 
     function toast(msg, type = '') {
       const el = document.createElement('div');
@@ -774,8 +971,7 @@
 
     function setStatus(text, state = '') {
       $('status').textContent = text;
-      const dot = $('statusDot');
-      dot.className = 'dot' + (state ? ` ${state}` : '');
+      $('statusDot').className = 'dot' + (state ? ` ${state}` : '');
     }
 
     function loadPendingForKey(k) {
@@ -826,6 +1022,13 @@
       const expVal = $('exp').value;
       const nameVal = $('name').value.trim();
 
+      if (expVal) {
+        const dCalc = calc({ expiry: expVal, price: 0 });
+        $('expHint').textContent = dCalc.days < 0 ? `เลยกำหนด ${Math.abs(dCalc.days)} วัน` : `อีก ${dCalc.days} วัน`;
+      } else {
+        $('expHint').textContent = '';
+      }
+
       if (!expVal || priceVal === '') {
         $('result').className = 'preview-box';
         $('result').innerHTML = `<span style="color:var(--muted);font-size:0.88rem">กรอกวันหมดอายุและราคาเพื่อดูคำแนะนำป้ายลดราคา RTC</span>`;
@@ -840,7 +1043,7 @@
           <div style="font-size:0.82rem;color:var(--muted)">เหลือ ${c.days} วัน • ${esc(c.label)}</div>
         </div>
         <div style="text-align:right">
-          <div class="mono" style="font-weight:700;font-size:1.15rem">${fmtMoney(c.newPrice)} ฿</div>
+          <div class="mono" style="font-weight:700;font-size:1.2rem">${fmtMoney(c.newPrice)} ฿</div>
           ${c.off > 0 ? `<div style="font-size:0.76rem;color:var(--muted);text-decoration:line-through">${fmtMoney(c.price)} ฿</div>` : ''}
         </div>
       `;
@@ -854,11 +1057,13 @@
 
       $('send').textContent = `ส่งเข้าฐานข้อมูล (${pending.length})`;
       $('catalogCount').textContent = `แคตตาล็อก ${Object.keys(products).length}`;
+      $('mobilePendingText').textContent = `${pending.length} รายการรอส่ง`;
+      $('mobileSyncBar').classList.toggle('show', pending.length > 0);
 
       const kpiSpecs = [
-        { cls: 't30', cardCls: 'k30', title: 'ติดลด 30%', note: 'เหลือ 16–30 วัน' },
-        { cls: 't50', cardCls: 'k50', title: 'ติดลด 50%', note: 'เหลือ 0–15 วัน' },
-        { cls: 't0',  cardCls: 'k0',  title: 'หมดอายุแล้ว', note: 'ต้องเก็บออกจากชั้น' }
+        { cls: 't30', cardCls: 'k30', title: 'ติดลด 30%', note: '16–30 วัน' },
+        { cls: 't50', cardCls: 'k50', title: 'ติดลด 50%', note: '0–15 วัน' },
+        { cls: 't0',  cardCls: 'k0',  title: 'หมดอายุ', note: 'เก็บออก' }
       ];
 
       $('cards').innerHTML = kpiSpecs.map(k => {
@@ -868,9 +1073,9 @@
         const isSel = activeFilter === k.cls;
         return `
           <button type="button" class="kpi-card ${k.cardCls} ${isSel ? 'active-filter' : ''}" data-kpi="${k.cls}">
-            <div class="kpi-label"><span>${k.title}</span><span>${k.note}</span></div>
-            <div class="kpi-val num">${units.toLocaleString()} <span style="font-size:0.85rem;font-weight:600">ชิ้น</span></div>
-            <div class="kpi-sub num">มูลค่าเดิม ${fmtMoney(val)} บาท</div>
+            <div class="kpi-label"><span>${k.title}</span><span class="kpi-note">${k.note}</span></div>
+            <div class="kpi-val num">${units.toLocaleString()} <span style="font-size:0.8rem;font-weight:600">ชิ้น</span></div>
+            <div class="kpi-sub num">${fmtMoney(val)} บาท</div>
           </button>
         `;
       }).join('');
@@ -880,6 +1085,12 @@
         if (!q) return true;
         return String(r.name || '').toLowerCase().includes(q) || String(r.barcode || '').toLowerCase().includes(q);
       });
+
+      if (!filtered.length) {
+        $('rows').innerHTML = `<tr><td colspan="8" class="empty-state">ไม่พบรายการสินค้าตามเงื่อนไขที่เลือก</td></tr>`;
+        $('mobileRows').innerHTML = `<div class="empty-state">ไม่พบรายการสินค้าตามเงื่อนไขที่เลือก</div>`;
+        return;
+      }
 
       $('rows').innerHTML = filtered.map(r => `
         <tr>
@@ -892,18 +1103,40 @@
           <td class="mono">${r.qty}</td>
           <td class="mono" style="font-weight:700">${fmtMoney(r.newPrice)} ฿</td>
           <td><span class="badge ${r.cls}">${esc(r.label)}</span></td>
-          <td>
-            ${r._isPending
-              ? `<span class="sync-tag pending">รอส่ง</span>`
-              : `<span class="sync-tag">ซิงก์แล้ว</span>`}
-          </td>
-          <td>
-            ${r._isPending && r.id
-              ? `<button type="button" class="btn-danger-soft" data-del="${esc(r.id)}">ลบ</button>`
-              : ''}
-          </td>
+          <td>${r._isPending ? `<span class="sync-tag pending">รอส่ง</span>` : `<span class="sync-tag">ซิงก์แล้ว</span>`}</td>
+          <td>${r._isPending && r.id ? `<button type="button" class="btn-danger-soft" data-del="${esc(r.id)}">ลบ</button>` : ''}</td>
         </tr>
-      `).join('') || `<tr><td colspan="8" class="empty-cell">ไม่พบรายการสินค้าตามเงื่อนไขที่เลือก</td></tr>`;
+      `).join('');
+
+      $('mobileRows').innerHTML = filtered.map(r => `
+        <div class="m-card">
+          <div class="m-card-top">
+            <div>
+              <div class="prod-name">${esc(r.name)}</div>
+              <div class="prod-code mono">${esc(r.barcode)}</div>
+            </div>
+            <span class="badge ${r.cls}">${esc(r.label)}</span>
+          </div>
+          <div class="m-card-meta">
+            <div>
+              <div class="m-meta-label">หมดอายุ</div>
+              <div class="m-meta-val mono">${esc(r.expiry)}</div>
+            </div>
+            <div>
+              <div class="m-meta-label">เหลือ / จำนวน</div>
+              <div class="m-meta-val mono">${r.days} วัน • ${r.qty} ชิ้น</div>
+            </div>
+            <div style="text-align:right">
+              <div class="m-meta-label">ราคาป้าย</div>
+              <div class="m-meta-val mono">${fmtMoney(r.newPrice)} ฿</div>
+            </div>
+          </div>
+          <div class="m-card-foot">
+            ${r._isPending ? `<span class="sync-tag pending">รอส่งเข้าฐานข้อมูล</span>` : `<span class="sync-tag">ซิงก์แล้ว</span>`}
+            ${r._isPending && r.id ? `<button type="button" class="btn-danger-soft" data-del="${esc(r.id)}">ลบรายการ</button>` : ''}
+          </div>
+        </div>
+      `).join('');
     }
 
     async function api(action, extra = {}) {
@@ -928,6 +1161,7 @@
       } catch (e) {
         setStatus('ไม่สำเร็จ: ' + e.message, 'err');
         toast(e.message, 'err');
+        beep(320, 0.14);
       } finally {
         btn.disabled = prevDisabled;
       }
@@ -949,6 +1183,25 @@
       $('code').focus();
     }
 
+    async function sendPendingBatch() {
+      if (!pending.length) return;
+      await run($('send'), `กำลังส่งข้อมูล ${pending.length} รายการ...`, async () => {
+        const batch = pending.map(p => {
+          const c = calc(p);
+          return {
+            id: c.id, barcode: c.barcode, name: c.name, price: c.price,
+            qty: c.qty, expiry: c.expiry, days: c.days, discount: c.off, newPrice: c.newPrice
+          };
+        });
+        await api('save', { records: batch });
+        pending = [];
+        savePendingForKey();
+        await fetchStoreData();
+        beep(1040, 0.08);
+        toast(`ส่งเข้าฐานข้อมูลสำเร็จ ${batch.length} รายการ`, 'ok');
+      });
+    }
+
     $('get').onclick = () => run($('get'), 'กำลังดึงข้อมูลร้าน...', async () => {
       await fetchStoreData();
       toast('ดึงข้อมูลสำเร็จ พร้อมใช้งาน', 'ok');
@@ -959,30 +1212,37 @@
       toast('อัปเดตข้อมูลล่าสุดแล้ว', 'ok');
     });
 
-    $('send').onclick = () => {
-      if (!pending.length) return;
-      run($('send'), `กำลังส่งข้อมูล ${pending.length} รายการ...`, async () => {
-        const batch = pending.map(p => {
-          const c = calc(p);
-          return {
-            id: c.id,
-            barcode: c.barcode,
-            name: c.name,
-            price: c.price,
-            qty: c.qty,
-            expiry: c.expiry,
-            days: c.days,
-            discount: c.off,
-            newPrice: c.newPrice
-          };
-        });
-        await api('save', { records: batch });
-        pending = [];
-        savePendingForKey();
-        await fetchStoreData();
-        toast(`ส่งเข้าฐานข้อมูลสำเร็จ ${batch.length} รายการ`, 'ok');
-      });
+    $('send').onclick = sendPendingBatch;
+    $('mobileSendBtn').onclick = sendPendingBatch;
+
+    $('soundBtn').onclick = () => {
+      soundOn = !soundOn;
+      localStorage.setItem('rtc_sound', soundOn ? '1' : '0');
+      updateSoundIcon();
+      if (soundOn) beep(880, 0.05);
     };
+
+    $('qtyMinus').onclick = () => {
+      $('qty').value = Math.max(1, (Number($('qty').value) || 1) - 1);
+      updatePreview();
+    };
+    $('qtyPlus').onclick = () => {
+      $('qty').value = (Number($('qty').value) || 1) + 1;
+      updatePreview();
+    };
+
+    document.querySelectorAll('[data-add-days]').forEach(btn => {
+      btn.onclick = () => {
+        const days = Number(btn.dataset.addDays);
+        const dt = new Date();
+        dt.setDate(dt.getDate() + days);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        $('exp').value = `${y}-${m}-${d}`;
+        updatePreview();
+      };
+    });
 
     function lookup(forceOverwrite = false) {
       const code = $('code').value.trim();
@@ -999,7 +1259,7 @@
         updatePreview();
         $('exp').focus();
       } else if (forceOverwrite) {
-        toast('ไม่พบรหัสนี้ในแคตตาล็อก กรอกชื่อและราคาได้เลย', '');
+        toast('ไม่พบรหัสนี้ในแคตตาล็อก กรอกชื่อและราคาได้เลย');
         $('name').focus();
       }
     }
@@ -1007,10 +1267,7 @@
     $('code').addEventListener('input', () => lookup(false));
     $('code').addEventListener('change', () => lookup(true));
     $('code').addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        lookup(true);
-      }
+      if (e.key === 'Enter') { e.preventDefault(); lookup(true); }
     });
 
     $('name').addEventListener('input', () => {
@@ -1028,17 +1285,19 @@
         name: $('name').value.trim(),
         price: Number($('price').value),
         expiry: $('exp').value,
-        qty: Number($('qty').value)
+        qty: Math.max(1, Number($('qty').value) || 1)
       };
 
-      if (!r.barcode || !r.name || $('price').value === '' || isNaN(r.price) || r.price < 0 || !r.expiry || !(r.qty > 0)) {
-        toast('กรอกบาร์โค้ด ชื่อสินค้า ราคา วันหมดอายุ และจำนวนให้ครบก่อนครับ', 'err');
+      if (!r.barcode || !r.name || $('price').value === '' || isNaN(r.price) || r.price < 0 || !r.expiry) {
+        toast('กรอกบาร์โค้ด ชื่อสินค้า ราคา และวันหมดอายุให้ครบก่อนครับ', 'err');
+        beep(320, 0.12);
         return;
       }
 
       pending.push(r);
       render();
-      toast(`เพิ่ม "${r.name}" (${r.qty} ชิ้น) ลงรายการรอส่งแล้ว`, 'ok');
+      beep(920, 0.06);
+      toast(`เพิ่ม "${r.name}" (${r.qty} ชิ้น) แล้ว`, 'ok');
 
       ['code', 'name', 'price', 'exp'].forEach(id => $(id).value = '');
       $('qty').value = 1;
@@ -1047,14 +1306,16 @@
       $('code').focus();
     };
 
-    $('rows').onclick = e => {
+    function handleDeleteClick(e) {
       const btn = e.target.closest('[data-del]');
       if (!btn) return;
       const id = btn.dataset.del;
       pending = pending.filter(p => p.id !== id);
       render();
       toast('ลบรายการรอส่งออกแล้ว');
-    };
+    }
+    $('rows').onclick = handleDeleteClick;
+    $('mobileRows').onclick = handleDeleteClick;
 
     $('cards').onclick = e => {
       const card = e.target.closest('[data-kpi]');
@@ -1077,7 +1338,8 @@
         .filter(r => !$('filter').value || r.cls === $('filter').value)
         .map(r => [r.barcode, r.name, r.price, r.qty, r.expiry, r.days, r.off, r.newPrice]);
       const data = [['barcode', 'name', 'price', 'qty', 'expiry', 'days', 'discount_pct', 'new_price'], ...rows];
-      const blob = new Blob(['\ufeff' + data.map(x => x.map(q).join('\n')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const csvText = data.map(row => row.map(q).join(',')).join('\n');
+      const blob = new Blob(['\ufeff' + csvText], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1114,7 +1376,7 @@
     $('closeModalBtn').onclick = () => $('tagModal').close();
     $('printTagsBtn').onclick = () => window.print();
 
-    // Camera Scanner with race-condition guard
+    // Camera Scanner
     async function stopCam() {
       if (camBusy) return;
       camBusy = true;
@@ -1134,10 +1396,7 @@
 
     $('cam').onclick = async () => {
       if (camBusy) return;
-      if (scanner) {
-        await stopCam();
-        return;
-      }
+      if (scanner) { await stopCam(); return; }
       camBusy = true;
       $('scannerWrap').classList.add('active');
       $('cam').textContent = '✕ ปิดกล้อง';
@@ -1162,6 +1421,7 @@
           async decodedText => {
             if (!scanner || camBusy) return;
             $('code').value = String(decodedText).trim();
+            beep(1080, 0.07);
             toast(`สแกนได้รหัส: ${$('code').value}`, 'ok');
             camBusy = false;
             await stopCam();
@@ -1185,6 +1445,7 @@
       }
     });
 
+    updateSoundIcon();
     render();
   </script>
 </body>
