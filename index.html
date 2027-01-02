@@ -1,104 +1,1191 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>เช็กวันหมดอายุ RTC</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
-<style>
-:root{color-scheme:light;--bg:#eef2ef;--card:#fff;--ink:#142b22;--line:#cfdad3;--green:#0d6b4a;--y:#ffd51e;--r:#d7261e}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1c17;--card:#182a22;--ink:#eaf3ee;--line:#315044;--green:#17875f}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px 'IBM Plex Sans Thai',sans-serif}
-header{background:var(--green);color:#fff;padding:16px}h1{margin:0 0 8px;font-size:1.4rem}
-main{max-width:900px;margin:auto;padding:12px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-input,button,select{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
-button{background:var(--green);color:#fff;border:0;font-weight:600;cursor:pointer}button:disabled,fieldset:disabled{opacity:.45}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>input{flex:1 1 130px}fieldset{border:0;padding:0;margin:0}
-.tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
-.tag{padding:10px;border-radius:6px;border:2px dashed #142b22;background:#fff;color:#142b22}.tag b{display:block;font-size:1.8rem}
-.t30{background:#ffd51e}.t50,.t0{background:#d7261e;color:#fff}.t0{background:#444}
-.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:7px;border-bottom:1px solid var(--line);text-align:left}
-.badge{padding:2px 8px;border-radius:4px;font-weight:700}
-</style></head><body>
-<header><h1>เช็กวันหมดอายุ และติดป้ายลดราคา</h1>
-<div class="row"><input id="key" type="password" placeholder="รหัสร้าน"><button id="get">Get data</button></div><div id="status">กด Get data ก่อนใช้งาน</div></header>
-<main>
-<section><fieldset id="form" disabled>
-<div class="row"><input id="code" placeholder="ยิงหรือพิมพ์บาร์โค้ด" inputmode="numeric"><button type="button" id="cam">เปิดกล้องสแกน</button></div><div id="reader"></div>
-<div class="row"><input id="name" placeholder="ชื่อสินค้า"><input id="price" type="number" min="0" step="0.01" placeholder="ราคา"></div>
-<div class="row"><label>วันหมดอายุ <input id="exp" type="date"></label><input id="qty" type="number" min="1" value="1" aria-label="จำนวน"><button type="button" id="save">บันทึก</button></div>
-<div id="result" aria-live="polite"></div>
-<div class="row"><button type="button" id="send">ส่งเข้าฐานข้อมูล (0)</button><button type="button" id="csv">ดาวน์โหลด CSV</button></div>
-</fieldset></section>
-<section><h2>Dashboard</h2><div class="tags" id="cards"></div>
-<div class="row"><select id="filter"><option value="">ทั้งหมด</option><option value="t30">ติดลด 30%</option><option value="t50">ติดลด 50%</option><option value="t0">หมดอายุแล้ว</option><option value="ok">ปกติ</option></select></div>
-<div class="wrap"><table><thead><tr><th>สินค้า</th><th>หมดอายุ</th><th>เหลือ (วัน)</th><th>จำนวน</th><th>ราคาป้าย</th><th>สถานะ</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></section>
-</main>
-<script>
-const API='https://script.google.com/macros/s/AKfycbxxdDptb9gB0iGi5Rsv3NWgF2wZbJs8Uo0dR-Uxw7fnTkTnBg6cLFSa3LHJlG_yO75S/exec';
-const $=id=>document.getElementById(id);
-let products={},saved=[],pending=[];
-try{pending=JSON.parse(localStorage.getItem('pending'))||[]}catch(e){}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function calc(r){
-  const t=new Date(),[y,m,d]=r.expiry.split('-').map(Number);
-  const days=Math.round((Date.UTC(y,m-1,d)-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);
-  const [cls,off,label]=days<0?['t0',0,'หมดอายุ เก็บออก']:days<=15?['t50',50,'ติดลด 50%']:days<=30?['t30',30,'ติดลด 30%']:['ok',0,'ปกติ'];
-  return{...r,days,cls,off,label,newPrice:+(r.price*(100-off)/100).toFixed(2)};
-}
-const all=()=>[...saved,...pending.filter(p=>!saved.some(s=>s.id===p.id))].map(calc).sort((a,b)=>a.days-b.days);
-function render(){
-  const list=all();
-  try{localStorage.setItem('pending',JSON.stringify(pending))}catch(e){}
-  $('send').textContent=`ส่งเข้าฐานข้อมูล (${pending.length})`;
-  $('cards').innerHTML=[['t30','ติดลด 30%'],['t50','ติดลด 50%'],['t0','หมดอายุแล้ว']].map(([c,n])=>{
-    const a=list.filter(r=>r.cls===c);
-    return `<div class="tag ${c}">${n}<b>${a.reduce((s,r)=>s+r.qty,0)} ชิ้น</b>มูลค่าเดิม ${a.reduce((s,r)=>s+r.qty*r.price,0).toLocaleString()} บาท</div>`}).join('');
-  $('rows').innerHTML=list.filter(r=>!$('filter').value||r.cls===$('filter').value).map(r=>`<tr><td>${esc(r.name)}<br><small>${esc(r.barcode)}</small></td><td>${esc(r.expiry)}</td><td>${r.days}</td><td>${r.qty}</td><td>${r.newPrice}</td><td><span class="badge tag ${r.cls}">${r.label}</span></td><td>${pending.some(p=>p.id===r.id)?`<button data-del="${esc(r.id)}">ลบ</button>`:'ส่งแล้ว'}</td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีรายการ</td></tr>';
-}
-async function api(action,extra){
-  const res=await fetch(API,{method:'POST',body:JSON.stringify({action,key:$('key').value,...extra})});
-  const j=await res.json(); if(!j.ok)throw Error(j.error); return j;
-}
-async function run(btn,text,fn){
-  btn.disabled=true;$('status').textContent=text;
-  try{await fn()}catch(e){$('status').textContent='ไม่สำเร็จ: '+e.message}
-  btn.disabled=false;
-}
-$('get').onclick=()=>run($('get'),'กำลังดึงข้อมูล...',async()=>{
-  const j=await api('get');
-  products=Object.fromEntries(j.products.map(p=>[p.barcode,p]));saved=j.records;
-  $('form').disabled=false;render();$('status').textContent=`พร้อมใช้งาน สินค้า ${j.products.length} รายการ`;$('code').focus();
-});
-$('send').onclick=()=>pending.length&&run($('send'),'กำลังส่ง...',async()=>{
-  const batch=[...pending];await api('save',{records:batch.map(calc)});
-  saved.push(...batch);pending=pending.filter(p=>!batch.includes(p));render();$('status').textContent=`ส่งแล้ว ${batch.length} รายการ`;
-});
-function lookup(){
-  const p=products[$('code').value.trim()];
-  $('name').value=p?p.name:'';$('price').value=p?p.price:'';
-  $('result').textContent=p?'':'ไม่พบสินค้า กรอกชื่อและราคาได้เลย';
-  (p?$('exp'):$('name')).focus();
-}
-$('code').onchange=lookup;
-$('code').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup()}};
-$('save').onclick=()=>{
-  const r={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),barcode:$('code').value.trim(),name:$('name').value.trim(),price:Number($('price').value),expiry:$('exp').value,qty:Number($('qty').value)};
-  if(!r.barcode||!r.name||!$('price').value||!r.expiry||!(r.qty>0)){$('result').textContent='กรอกข้อมูลให้ครบก่อนบันทึก';return}
-  pending.push(r);render();const c=calc(r);
-  $('result').innerHTML=`<div class="tag ${c.cls}">${esc(r.name)}<b>${c.label}</b>ราคา ${c.newPrice} บาท (เหลือ ${c.days} วัน)</div>`;
-  ['code','name','price','exp'].forEach(i=>$(i).value='');$('qty').value=1;$('code').focus();
-};
-$('rows').onclick=e=>{const id=e.target.dataset.del;if(id){pending=pending.filter(p=>p.id!==id);render()}};
-$('filter').onchange=render;
-$('csv').onclick=()=>{
-  const q=v=>{let s=String(v);if(/^[=+\-@]/.test(s)&&isNaN(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-  const data=[['barcode','name','price','qty','expiry','days','discount%','new_price'],...all().filter(r=>!$('filter').value||r.cls===$('filter').value).map(r=>[r.barcode,r.name,r.price,r.qty,r.expiry,r.days,r.off,r.newPrice])];
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+data.map(x=>x.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='expiry.csv';a.click();
-};
-let scanner;
-async function stop(){if(scanner){const s=scanner;scanner=null;await s.stop().catch(()=>{});s.clear();$('cam').textContent='เปิดกล้องสแกน'}}
-$('cam').onclick=async()=>{
-  if(scanner)return stop();
-  try{scanner=new Html5Qrcode('reader');$('cam').textContent='ปิดกล้อง';
-    await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},t=>{if(!scanner)return;$('code').value=t;stop();lookup()});
-  }catch(e){scanner=null;$('cam').textContent='เปิดกล้องสแกน';$('result').textContent='เปิดกล้องไม่ได้ ตรวจสิทธิ์กล้อง'}
-};
-render();
-</script></body></html>
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>RTC Smart Check — ระบบเช็กวันหมดอายุและป้ายลดราคา</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f6f4;
+      --surface: #ffffff;
+      --surface-2: #f8faf9;
+      --ink: #0f241c;
+      --muted: #556b62;
+      --line: #dce5e0;
+      --line-strong: #c2d0c8;
+      --brand: #0b6e4f;
+      --brand-2: #08563e;
+      --brand-soft: rgba(11, 110, 79, 0.1);
+      --y: #ffcf1b;
+      --y-ink: #2a2100;
+      --y-soft: rgba(255, 207, 27, 0.16);
+      --r: #dc2626;
+      --r-soft: rgba(220, 38, 38, 0.12);
+      --exp: #334155;
+      --exp-soft: rgba(51, 65, 85, 0.14);
+      --ok: #0d9488;
+      --ok-soft: rgba(13, 148, 136, 0.12);
+      --shadow: 0 1px 2px rgba(15, 36, 28, 0.04), 0 8px 24px -8px rgba(15, 36, 28, 0.08);
+      --shadow-lg: 0 20px 44px -12px rgba(15, 36, 28, 0.22);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #0b1410;
+        --surface: #12201a;
+        --surface-2: #172821;
+        --ink: #ebf4ef;
+        --muted: #93aba1;
+        --line: #23382f;
+        --line-strong: #314e42;
+        --brand: #189e72;
+        --brand-2: #12805b;
+        --brand-soft: rgba(24, 158, 114, 0.16);
+        --y: #facc15;
+        --y-ink: #1e1800;
+        --y-soft: rgba(250, 204, 21, 0.14);
+        --r: #ef4444;
+        --r-soft: rgba(239, 68, 68, 0.16);
+        --exp: #64748b;
+        --exp-soft: rgba(100, 116, 139, 0.2);
+        --ok: #2dd4bf;
+        --ok-soft: rgba(45, 212, 191, 0.14);
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 26px -10px rgba(0, 0, 0, 0.45);
+        --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      box-shadow: 0 6px 14px -4px rgba(11, 110, 79, 0.45);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--muted);
+      display: inline-block;
+    }
+    .dot.live { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+    .dot.warn { background: var(--y); }
+    .dot.err { background: var(--r); }
+
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 280px;
+      max-width: 420px;
+    }
+
+    /* Controls */
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.96rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      min-width: 0;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s, transform 0.08s;
+    }
+
+    input, select {
+      padding: 10px 12px;
+      height: 44px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-soft);
+    }
+
+    input::placeholder { color: var(--muted); opacity: 0.75; }
+
+    button {
+      padding: 10px 15px;
+      height: 44px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.98); }
+
+    button:disabled, fieldset:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-2); }
+
+    .btn-accent {
+      background: var(--y);
+      border-color: var(--y);
+      color: var(--y-ink);
+      font-weight: 700;
+    }
+    .btn-accent:hover:not(:disabled) { filter: brightness(0.97); }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      border-color: var(--line);
+      color: var(--ink);
+    }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--line-strong); background: var(--line); }
+
+    .btn-danger-soft {
+      background: var(--r-soft);
+      border-color: transparent;
+      color: var(--r);
+      height: 34px;
+      padding: 0 10px;
+      font-size: 0.84rem;
+    }
+    .btn-danger-soft:hover:not(:disabled) { background: var(--r); color: #fff; }
+
+    /* Layout */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 64px;
+      display: grid;
+      gap: 18px;
+    }
+
+    @media (min-width: 920px) {
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: 400px 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+      .sticky-col {
+        position: sticky;
+        top: 76px;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-count {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    fieldset { border: 0; padding: 0; margin: 0; }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field input, .field select { width: 100%; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+    }
+    .input-group > input { flex: 1; }
+
+    /* Scanner Box */
+    .scanner-wrap {
+      margin-bottom: 12px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background: #09110d;
+      display: none;
+    }
+    .scanner-wrap.active { display: block; }
+    #reader { width: 100%; }
+    #reader video { border-radius: 10px; }
+
+    /* Live Preview Strip */
+    .preview-box {
+      border-radius: 12px;
+      padding: 12px 14px;
+      border: 1px dashed var(--line-strong);
+      background: var(--surface-2);
+      margin-bottom: 14px;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .preview-box.t30 { background: var(--y-soft); border-style: solid; border-color: var(--y); }
+    .preview-box.t50 { background: var(--r-soft); border-style: solid; border-color: var(--r); }
+    .preview-box.t0 { background: var(--exp-soft); border-style: solid; border-color: var(--exp); }
+    .preview-box.ok { background: var(--ok-soft); border-style: solid; border-color: var(--ok); }
+
+    .actions-stack {
+      display: grid;
+      gap: 8px;
+    }
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* KPI Summary Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+    .kpi-card.active-filter { outline: 2px solid var(--brand); border-color: var(--brand); }
+
+    .kpi-card.k30 { border-top: 4px solid var(--y); }
+    .kpi-card.k50 { border-top: 4px solid var(--r); }
+    .kpi-card.k0 { border-top: 4px solid var(--exp); }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kpi-val {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin: 4px 0 2px;
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Filter Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .toolbar > input { flex: 1 1 180px; }
+    .toolbar > select { flex: 0 1 180px; }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      font-size: 0.92rem;
+    }
+
+    thead th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: var(--surface-2); }
+
+    .prod-name { font-weight: 600; color: var(--ink); }
+    .prod-code { font-size: 0.78rem; color: var(--muted); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge.t30 { background: var(--y-soft); color: var(--y-ink); border: 1px solid var(--y); }
+    .badge.t50 { background: var(--r-soft); color: var(--r); border: 1px solid rgba(220, 38, 38, 0.35); }
+    .badge.t0 { background: var(--exp-soft); color: var(--exp); border: 1px solid rgba(100, 116, 139, 0.35); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid rgba(13, 148, 136, 0.3); }
+
+    @media (prefers-color-scheme: dark) {
+      .badge.t30 { color: var(--y); }
+    }
+
+    .sync-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+    .sync-tag.pending {
+      background: var(--y-soft);
+      color: var(--y-ink);
+      border-color: var(--y);
+    }
+    @media (prefers-color-scheme: dark) {
+      .sync-tag.pending { color: var(--y); }
+    }
+
+    .empty-cell {
+      text-align: center;
+      padding: 32px 16px !important;
+      color: var(--muted);
+    }
+
+    /* Toast */
+    .toast-host {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 80;
+      display: grid;
+      gap: 8px;
+      max-width: min(380px, calc(100vw - 36px));
+    }
+
+    .toast {
+      background: var(--ink);
+      color: var(--surface);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: toastIn 0.2s ease-out;
+    }
+    .toast.err { background: var(--r); color: #fff; }
+    .toast.ok { background: var(--brand); color: #fff; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* RTC Price Tag Modal */
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-lg);
+      padding: 0;
+      max-width: 780px;
+      width: calc(100% - 24px);
+    }
+    dialog::backdrop {
+      background: rgba(8, 16, 12, 0.55);
+      backdrop-filter: blur(4px);
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-body {
+      padding: 18px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+    .rtc-sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .rtc-sticker {
+      border: 2px dashed #142b22;
+      border-radius: 10px;
+      padding: 12px;
+      background: #fff;
+      color: #142b22;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .rtc-sticker.s30 .rtc-off { background: #ffd51e; color: #142b22; }
+    .rtc-sticker.s50 .rtc-off { background: #d7261e; color: #fff; }
+    .rtc-off {
+      font-size: 1.45rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .rtc-price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .rtc-old { text-decoration: line-through; color: #64748b; font-size: 0.88rem; }
+    .rtc-new { font-size: 1.35rem; font-weight: 700; }
+
+    @media print {
+      body > *:not(dialog[open]) { display: none !important; }
+      dialog[open] {
+        position: static;
+        width: 100%;
+        max-width: none;
+        border: 0;
+        box-shadow: none;
+      }
+      .no-print { display: none !important; }
+      .modal-body { max-height: none; overflow: visible; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-box">
+        <div class="brand-logo">RTC</div>
+        <div>
+          <h1 class="brand-title">เช็กวันหมดอายุ &amp; ติดป้ายลดราคา</h1>
+          <div class="brand-sub">
+            <span class="dot" id="statusDot"></span>
+            <span id="status">กรอกรหัสร้านแล้วกด Get data เพื่อเริ่มใช้งาน</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-bar">
+        <input id="key" type="password" placeholder="รหัสร้าน (Store Key)" autocomplete="current-password">
+        <button id="get" class="btn-primary" type="button">Get data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="workspace-grid">
+      <!-- Left: Entry & Scanner -->
+      <section class="card sticky-col">
+        <div class="card-head">
+          <h2 class="card-title">บันทึกสินค้าใกล้หมดอายุ</h2>
+          <span class="pill-count" id="catalogCount">แคตตาล็อก 0</span>
+        </div>
+
+        <fieldset id="form" disabled>
+          <div class="field">
+            <label for="code">บาร์โค้ดสินค้า</label>
+            <div class="input-group">
+              <input id="code" placeholder="สแกนหรือพิมพ์บาร์โค้ด" inputmode="numeric" autocomplete="off">
+              <button type="button" id="cam" class="btn-ghost" title="เปิด/ปิดกล้องสแกน">📷 กล้อง</button>
+            </div>
+          </div>
+
+          <div class="scanner-wrap" id="scannerWrap">
+            <div id="reader"></div>
+          </div>
+
+          <div class="field">
+            <label for="name">ชื่อสินค้า</label>
+            <input id="name" placeholder="กรอกหรือดึงอัตโนมัติจากรหัส">
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="price">ราคาปกติ (บาท)</label>
+              <input id="price" type="number" min="0" step="0.01" placeholder="0.00" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="qty">จำนวน (ชิ้น)</label>
+              <input id="qty" type="number" min="1" step="1" value="1" inputmode="numeric">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="exp">วันหมดอายุ</label>
+            <input id="exp" type="date">
+          </div>
+
+          <div id="result" class="preview-box" aria-live="polite">
+            <span style="color:var(--muted);font-size:0.88rem">กรอกวันหมดอายุและราคาเพื่อดูคำแนะนำป้ายลดราคา RTC</span>
+          </div>
+
+          <div class="actions-stack">
+            <button type="button" id="save" class="btn-accent">+ เพิ่มลงรายการรอส่ง</button>
+            <div class="actions-row">
+              <button type="button" id="send" class="btn-primary">ส่งเข้าฐานข้อมูล (0)</button>
+              <button type="button" id="csv" class="btn-ghost">⬇ โหลด CSV</button>
+            </div>
+          </div>
+        </fieldset>
+      </section>
+
+      <!-- Right: Dashboard & Table -->
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">ภาพรวมสต็อกและรายการติดตาม</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="openTags" class="btn-ghost" style="height:36px;padding:0 12px;font-size:0.85rem">🏷 ป้ายลดราคา</button>
+            <button type="button" id="refreshBtn" class="btn-ghost" style="height:36px;padding:0 12px;font-size:0.85rem" disabled>↻ รีเฟรช</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="cards"></div>
+
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="ค้นหาชื่อสินค้า หรือบาร์โค้ด...">
+          <select id="filter" aria-label="กรองสถานะ">
+            <option value="">ทุกสถานะ</option>
+            <option value="t30">ติดลด 30% (≤ 30 วัน)</option>
+            <option value="t50">ติดลด 50% (≤ 15 วัน)</option>
+            <option value="t0">หมดอายุแล้ว (&lt; 0 วัน)</option>
+            <option value="ok">ปกติ (&gt; 30 วัน)</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>สินค้า</th>
+                <th>หมดอายุ</th>
+                <th>เหลือ</th>
+                <th>จำนวน</th>
+                <th>ราคาป้าย</th>
+                <th>สถานะ</th>
+                <th>ซิงก์</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- RTC Printable Tag Modal -->
+  <dialog id="tagModal">
+    <div class="modal-head no-print">
+      <strong>ป้ายลดราคา RTC (รายการที่เข้าเกณฑ์ 30% และ 50%)</strong>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn-primary" id="printTagsBtn" style="height:36px;padding:0 12px;font-size:0.85rem">🖨 พิมพ์ป้าย</button>
+        <button type="button" class="btn-ghost" id="closeModalBtn" style="height:36px;padding:0 12px;font-size:0.85rem">ปิด</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="rtc-sheet-grid" id="rtcSheet"></div>
+    </div>
+  </dialog>
+
+  <div class="toast-host" id="toasts" aria-live="polite"></div>
+
+  <script>
+    const API = 'https://script.google.com/macros/s/AKfycbxxdDptb9gB0iGi5Rsv3NWgF2wZbJs8Uo0dR-Uxw7fnTkTnBg6cLFSa3LHJlG_yO75S/exec';
+    const $ = id => document.getElementById(id);
+
+    let activeKey = '';
+    let products = {};
+    let saved = [];
+    let pending = [];
+    let scanner = null;
+    let camBusy = false;
+    let nameManuallyEdited = false;
+
+    const storageKeyFor = k => `rtc_pending_${encodeURIComponent(k.trim())}`;
+
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+    }[c]));
+
+    const fmtMoney = n => Number(n || 0).toLocaleString('th-TH', {
+      minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2,
+      maximumFractionDigits: 2
+    });
+
+    function toast(msg, type = '') {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      $('toasts').appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.2s';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function setStatus(text, state = '') {
+      $('status').textContent = text;
+      const dot = $('statusDot');
+      dot.className = 'dot' + (state ? ` ${state}` : '');
+    }
+
+    function loadPendingForKey(k) {
+      if (!k) { pending = []; return; }
+      try {
+        pending = JSON.parse(localStorage.getItem(storageKeyFor(k))) || [];
+      } catch (e) {
+        pending = [];
+      }
+    }
+
+    function savePendingForKey() {
+      if (!activeKey) return;
+      try {
+        localStorage.setItem(storageKeyFor(activeKey), JSON.stringify(pending));
+      } catch (e) {}
+    }
+
+    function calc(r) {
+      const t = new Date();
+      const [y, m, d] = String(r.expiry || '').split('-').map(Number);
+      const days = (y && m && d)
+        ? Math.round((Date.UTC(y, m - 1, d) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5)
+        : 9999;
+
+      let cls = 'ok', off = 0, label = 'ปกติ';
+      if (days < 0) { cls = 't0'; off = 0; label = 'หมดอายุ เก็บออก'; }
+      else if (days <= 15) { cls = 't50'; off = 50; label = 'ติดลด 50%'; }
+      else if (days <= 30) { cls = 't30'; off = 30; label = 'ติดลด 30%'; }
+
+      const price = Number(r.price) || 0;
+      const newPrice = +(price * (100 - off) / 100).toFixed(2);
+      return { ...r, price, qty: Number(r.qty) || 1, days, cls, off, label, newPrice };
+    }
+
+    function allItems() {
+      const merged = [
+        ...saved.map(s => ({ ...s, _isPending: false })),
+        ...pending
+          .filter(p => !saved.some(s => s.id && p.id && s.id === p.id))
+          .map(p => ({ ...p, _isPending: true }))
+      ];
+      return merged.map(calc).sort((a, b) => a.days - b.days);
+    }
+
+    function updatePreview() {
+      const priceVal = $('price').value;
+      const expVal = $('exp').value;
+      const nameVal = $('name').value.trim();
+
+      if (!expVal || priceVal === '') {
+        $('result').className = 'preview-box';
+        $('result').innerHTML = `<span style="color:var(--muted);font-size:0.88rem">กรอกวันหมดอายุและราคาเพื่อดูคำแนะนำป้ายลดราคา RTC</span>`;
+        return;
+      }
+
+      const c = calc({ name: nameVal || 'สินค้า', price: Number(priceVal), expiry: expVal, qty: Number($('qty').value) || 1 });
+      $('result').className = `preview-box ${c.cls}`;
+      $('result').innerHTML = `
+        <div>
+          <div style="font-weight:700;font-size:0.95rem">${esc(c.name)}</div>
+          <div style="font-size:0.82rem;color:var(--muted)">เหลือ ${c.days} วัน • ${esc(c.label)}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="mono" style="font-weight:700;font-size:1.15rem">${fmtMoney(c.newPrice)} ฿</div>
+          ${c.off > 0 ? `<div style="font-size:0.76rem;color:var(--muted);text-decoration:line-through">${fmtMoney(c.price)} ฿</div>` : ''}
+        </div>
+      `;
+    }
+
+    function render() {
+      savePendingForKey();
+      const list = allItems();
+      const activeFilter = $('filter').value;
+      const q = $('search').value.trim().toLowerCase();
+
+      $('send').textContent = `ส่งเข้าฐานข้อมูล (${pending.length})`;
+      $('catalogCount').textContent = `แคตตาล็อก ${Object.keys(products).length}`;
+
+      const kpiSpecs = [
+        { cls: 't30', cardCls: 'k30', title: 'ติดลด 30%', note: 'เหลือ 16–30 วัน' },
+        { cls: 't50', cardCls: 'k50', title: 'ติดลด 50%', note: 'เหลือ 0–15 วัน' },
+        { cls: 't0',  cardCls: 'k0',  title: 'หมดอายุแล้ว', note: 'ต้องเก็บออกจากชั้น' }
+      ];
+
+      $('cards').innerHTML = kpiSpecs.map(k => {
+        const subset = list.filter(r => r.cls === k.cls);
+        const units = subset.reduce((s, r) => s + r.qty, 0);
+        const val = subset.reduce((s, r) => s + r.qty * r.price, 0);
+        const isSel = activeFilter === k.cls;
+        return `
+          <button type="button" class="kpi-card ${k.cardCls} ${isSel ? 'active-filter' : ''}" data-kpi="${k.cls}">
+            <div class="kpi-label"><span>${k.title}</span><span>${k.note}</span></div>
+            <div class="kpi-val num">${units.toLocaleString()} <span style="font-size:0.85rem;font-weight:600">ชิ้น</span></div>
+            <div class="kpi-sub num">มูลค่าเดิม ${fmtMoney(val)} บาท</div>
+          </button>
+        `;
+      }).join('');
+
+      const filtered = list.filter(r => {
+        if (activeFilter && r.cls !== activeFilter) return false;
+        if (!q) return true;
+        return String(r.name || '').toLowerCase().includes(q) || String(r.barcode || '').toLowerCase().includes(q);
+      });
+
+      $('rows').innerHTML = filtered.map(r => `
+        <tr>
+          <td>
+            <div class="prod-name">${esc(r.name)}</div>
+            <div class="prod-code mono">${esc(r.barcode)}</div>
+          </td>
+          <td class="mono">${esc(r.expiry)}</td>
+          <td class="mono" style="font-weight:700">${r.days}</td>
+          <td class="mono">${r.qty}</td>
+          <td class="mono" style="font-weight:700">${fmtMoney(r.newPrice)} ฿</td>
+          <td><span class="badge ${r.cls}">${esc(r.label)}</span></td>
+          <td>
+            ${r._isPending
+              ? `<span class="sync-tag pending">รอส่ง</span>`
+              : `<span class="sync-tag">ซิงก์แล้ว</span>`}
+          </td>
+          <td>
+            ${r._isPending && r.id
+              ? `<button type="button" class="btn-danger-soft" data-del="${esc(r.id)}">ลบ</button>`
+              : ''}
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="8" class="empty-cell">ไม่พบรายการสินค้าตามเงื่อนไขที่เลือก</td></tr>`;
+    }
+
+    async function api(action, extra = {}) {
+      const key = $('key').value.trim();
+      if (!key) throw new Error('กรุณากรอกรหัสร้านก่อน');
+      const res = await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ action, key, ...extra })
+      });
+      if (!res.ok) throw new Error(`เชื่อมต่อไม่สำเร็จ (${res.status})`);
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || 'เซิร์ฟเวอร์แจ้งข้อผิดพลาด');
+      return j;
+    }
+
+    async function run(btn, text, fn, state = 'warn') {
+      const prevDisabled = btn.disabled;
+      btn.disabled = true;
+      setStatus(text, state);
+      try {
+        await fn();
+      } catch (e) {
+        setStatus('ไม่สำเร็จ: ' + e.message, 'err');
+        toast(e.message, 'err');
+      } finally {
+        btn.disabled = prevDisabled;
+      }
+    }
+
+    async function fetchStoreData() {
+      const k = $('key').value.trim();
+      const j = await api('get');
+      if (k !== activeKey) {
+        activeKey = k;
+        loadPendingForKey(activeKey);
+      }
+      products = Object.fromEntries((j.products || []).map(p => [String(p.barcode).trim(), p]));
+      saved = Array.isArray(j.records) ? j.records : [];
+      $('form').disabled = false;
+      $('refreshBtn').disabled = false;
+      render();
+      setStatus(`พร้อมใช้งาน • สินค้า ${Object.keys(products).length} รายการ • บันทึกแล้ว ${saved.length} รายการ`, 'live');
+      $('code').focus();
+    }
+
+    $('get').onclick = () => run($('get'), 'กำลังดึงข้อมูลร้าน...', async () => {
+      await fetchStoreData();
+      toast('ดึงข้อมูลสำเร็จ พร้อมใช้งาน', 'ok');
+    });
+
+    $('refreshBtn').onclick = () => run($('refreshBtn'), 'กำลังรีเฟรชข้อมูลล่าสุด...', async () => {
+      await fetchStoreData();
+      toast('อัปเดตข้อมูลล่าสุดแล้ว', 'ok');
+    });
+
+    $('send').onclick = () => {
+      if (!pending.length) return;
+      run($('send'), `กำลังส่งข้อมูล ${pending.length} รายการ...`, async () => {
+        const batch = pending.map(p => {
+          const c = calc(p);
+          return {
+            id: c.id,
+            barcode: c.barcode,
+            name: c.name,
+            price: c.price,
+            qty: c.qty,
+            expiry: c.expiry,
+            days: c.days,
+            discount: c.off,
+            newPrice: c.newPrice
+          };
+        });
+        await api('save', { records: batch });
+        pending = [];
+        savePendingForKey();
+        await fetchStoreData();
+        toast(`ส่งเข้าฐานข้อมูลสำเร็จ ${batch.length} รายการ`, 'ok');
+      });
+    };
+
+    function lookup(forceOverwrite = false) {
+      const code = $('code').value.trim();
+      if (!code) return;
+      const p = products[code];
+      if (p) {
+        if (!nameManuallyEdited || forceOverwrite || !$('name').value.trim()) {
+          $('name').value = p.name || '';
+          nameManuallyEdited = false;
+        }
+        if ($('price').value === '' || forceOverwrite) {
+          $('price').value = p.price ?? '';
+        }
+        updatePreview();
+        $('exp').focus();
+      } else if (forceOverwrite) {
+        toast('ไม่พบรหัสนี้ในแคตตาล็อก กรอกชื่อและราคาได้เลย', '');
+        $('name').focus();
+      }
+    }
+
+    $('code').addEventListener('input', () => lookup(false));
+    $('code').addEventListener('change', () => lookup(true));
+    $('code').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        lookup(true);
+      }
+    });
+
+    $('name').addEventListener('input', () => {
+      nameManuallyEdited = $('name').value.trim().length > 0;
+      updatePreview();
+    });
+    $('price').addEventListener('input', updatePreview);
+    $('exp').addEventListener('change', updatePreview);
+    $('qty').addEventListener('input', updatePreview);
+
+    $('save').onclick = () => {
+      const r = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        barcode: $('code').value.trim(),
+        name: $('name').value.trim(),
+        price: Number($('price').value),
+        expiry: $('exp').value,
+        qty: Number($('qty').value)
+      };
+
+      if (!r.barcode || !r.name || $('price').value === '' || isNaN(r.price) || r.price < 0 || !r.expiry || !(r.qty > 0)) {
+        toast('กรอกบาร์โค้ด ชื่อสินค้า ราคา วันหมดอายุ และจำนวนให้ครบก่อนครับ', 'err');
+        return;
+      }
+
+      pending.push(r);
+      render();
+      toast(`เพิ่ม "${r.name}" (${r.qty} ชิ้น) ลงรายการรอส่งแล้ว`, 'ok');
+
+      ['code', 'name', 'price', 'exp'].forEach(id => $(id).value = '');
+      $('qty').value = 1;
+      nameManuallyEdited = false;
+      updatePreview();
+      $('code').focus();
+    };
+
+    $('rows').onclick = e => {
+      const btn = e.target.closest('[data-del]');
+      if (!btn) return;
+      const id = btn.dataset.del;
+      pending = pending.filter(p => p.id !== id);
+      render();
+      toast('ลบรายการรอส่งออกแล้ว');
+    };
+
+    $('cards').onclick = e => {
+      const card = e.target.closest('[data-kpi]');
+      if (!card) return;
+      const val = card.dataset.kpi;
+      $('filter').value = ($('filter').value === val) ? '' : val;
+      render();
+    };
+
+    $('filter').onchange = render;
+    $('search').oninput = render;
+
+    $('csv').onclick = () => {
+      const q = v => {
+        const s = String(v ?? '');
+        const safe = /^[=+\-@]/.test(s) && isNaN(Number(s)) ? "'" + s : s;
+        return `"${safe.replace(/"/g, '""')}"`;
+      };
+      const rows = allItems()
+        .filter(r => !$('filter').value || r.cls === $('filter').value)
+        .map(r => [r.barcode, r.name, r.price, r.qty, r.expiry, r.days, r.off, r.newPrice]);
+      const data = [['barcode', 'name', 'price', 'qty', 'expiry', 'days', 'discount_pct', 'new_price'], ...rows];
+      const blob = new Blob(['\ufeff' + data.map(x => x.map(q).join('\n')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rtc-expiry-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`ดาวน์โหลด CSV (${rows.length} รายการ) แล้ว`, 'ok');
+    };
+
+    // RTC Modal
+    $('openTags').onclick = () => {
+      const tagItems = allItems().filter(r => r.off === 30 || r.off === 50);
+      const expanded = [];
+      for (const item of tagItems) {
+        const count = Math.min(Math.max(1, item.qty), 20);
+        for (let i = 0; i < count; i++) expanded.push(item);
+      }
+
+      $('rtcSheet').innerHTML = expanded.map(r => `
+        <div class="rtc-sticker ${r.off === 50 ? 's50' : 's30'}">
+          <div class="rtc-off">ลด ${r.off}%</div>
+          <div style="font-weight:700;font-size:0.95rem">${esc(r.name)}</div>
+          <div class="mono" style="font-size:0.76rem;color:#475569">${esc(r.barcode)} • EXP ${esc(r.expiry)}</div>
+          <div class="rtc-price-row">
+            <span class="rtc-old mono">${fmtMoney(r.price)} ฿</span>
+            <span class="rtc-new mono">${fmtMoney(r.newPrice)} ฿</span>
+          </div>
+        </div>
+      `).join('') || `<p style="color:var(--muted)">ยังไม่มีรายการที่อยู่ในเกณฑ์ติดป้ายลด 30% หรือ 50%</p>`;
+
+      $('tagModal').showModal();
+    };
+
+    $('closeModalBtn').onclick = () => $('tagModal').close();
+    $('printTagsBtn').onclick = () => window.print();
+
+    // Camera Scanner with race-condition guard
+    async function stopCam() {
+      if (camBusy) return;
+      camBusy = true;
+      const s = scanner;
+      scanner = null;
+      try {
+        if (s) {
+          await s.stop().catch(() => {});
+          await s.clear().catch(() => {});
+        }
+      } finally {
+        $('scannerWrap').classList.remove('active');
+        $('cam').textContent = '📷 กล้อง';
+        camBusy = false;
+      }
+    }
+
+    $('cam').onclick = async () => {
+      if (camBusy) return;
+      if (scanner) {
+        await stopCam();
+        return;
+      }
+      camBusy = true;
+      $('scannerWrap').classList.add('active');
+      $('cam').textContent = '✕ ปิดกล้อง';
+      try {
+        const inst = new Html5Qrcode('reader');
+        scanner = inst;
+        const formats = typeof Html5QrcodeSupportedFormats !== 'undefined' ? {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.QR_CODE
+          ]
+        } : {};
+
+        await inst.start(
+          { facingMode: 'environment' },
+          { fps: 12, qrbox: { width: 260, height: 130 }, ...formats },
+          async decodedText => {
+            if (!scanner || camBusy) return;
+            $('code').value = String(decodedText).trim();
+            toast(`สแกนได้รหัส: ${$('code').value}`, 'ok');
+            camBusy = false;
+            await stopCam();
+            lookup(true);
+          }
+        );
+      } catch (e) {
+        scanner = null;
+        $('scannerWrap').classList.remove('active');
+        $('cam').textContent = '📷 กล้อง';
+        toast('เปิดกล้องไม่ได้ กรุณาตรวจสอบสิทธิ์การเข้าถึงกล้อง', 'err');
+      } finally {
+        camBusy = false;
+      }
+    };
+
+    window.addEventListener('beforeunload', e => {
+      if (pending.length > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
